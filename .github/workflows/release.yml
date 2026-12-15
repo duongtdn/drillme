@@ -1,0 +1,49 @@
+name: Release
+
+# A release is a tag vX.Y.Z pushed on main by a maintainer. This workflow
+# checks it, then publishes the npm package `drillme` from runtime/ with
+# npm's trusted publishing (no token) and provenance.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: runtime
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: The tag matches the versions and the changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$(node -p "require('./package.json').version")" = "$version" \
+            || { echo "runtime/package.json is not $version"; exit 1; }
+          test "$(node -p "require('../.claude-plugin/plugin.json').version")" = "$version" \
+            || { echo ".claude-plugin/plugin.json is not $version"; exit 1; }
+          grep -q "^## \[$version\]" ../CHANGELOG.md \
+            || { echo "CHANGELOG.md has no section [$version]"; exit 1; }
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: runtime/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+          cache-dependency-path: runtime/pnpm-lock.yaml
+      - run: sudo apt-get update && sudo apt-get install -y tmux
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: npm publish --provenance --access public
