@@ -75,3 +75,18 @@ describe('courseView', () => {
     expect(index.some((entry) => entry.kind === 'qna')).toBe(true);
   });
 });
+
+describe('loadCourse, with a broken file', () => {
+  it('lists frontmatter that is not YAML, and reads the rest', async () => {
+    const dir = sampleProject();
+    writeFileSync(
+      join(dir, 'drillme/map/flows/record-event.md'),
+      '---\nid: flow.record-event\nrelates:\n\n- { to: unit.server }\n  provenance: derived\n---\n',
+    );
+    const course = await loadCourse(dir);
+    expect(course.problems[0]).toBe(
+      'map/flows/record-event.md: its frontmatter is not valid YAML (line 6); skipped.',
+    );
+    expect(course.lessons.has('lesson.where-events-go')).toBe(true);
+  });
+});

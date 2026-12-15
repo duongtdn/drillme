@@ -51,16 +51,22 @@ function Thread({ thread, quiet }: { thread: AskThread; quiet: boolean }) {
 function AskForm({
   placeholder,
   disabled,
+  focus,
   onAsk,
 }: {
   placeholder: string;
   disabled: boolean;
+  /** Only when the learner opened the panel: a panel opened on load never moves the page. */
+  focus: boolean;
   onAsk: (question: string) => Promise<void>;
 }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+  // On mount only.
+  useEffect(() => {
+    if (focus) ref.current?.focus();
+  }, []);
   const send = async () => {
     const question = text.trim();
     if (question === '' || sending) return;
@@ -117,10 +123,12 @@ function AskPanel({
   lesson,
   block,
   nearby,
+  focus,
 }: {
   lesson: string;
   block: ProseBlock;
   nearby: QnaView[];
+  focus: boolean;
 }) {
   const app = useApp();
   const available = agentAvailability(app);
@@ -174,6 +182,7 @@ function AskPanel({
             <AskForm
               placeholder={last === undefined ? 'Ask about this paragraph…' : 'Ask a follow-up…'}
               disabled={last?.state === 'thinking'}
+              focus={focus}
               onAsk={ask}
             />
           </>
@@ -211,7 +220,10 @@ export function Prose({
   const hasThread = [...app.threads.values()].some(
     (t) => t.lesson === lesson && t.block === block.id,
   );
-  const [open, setOpen] = useState(hasThread);
+  // Until the learner toggles it, the panel is open when the paragraph has a thread (threads load late).
+  const [toggled, setToggled] = useState<boolean | undefined>(undefined);
+  const open = toggled ?? hasThread;
+  const [opened, setOpened] = useState(false);
   const available = agentAvailability(app).ok;
   // Reviewed QnA sharing a map entity with the paragraph; else the lesson's.
   const near = qna.filter((q) => q.refs.some((ref) => block.refs.includes(ref)));
@@ -226,12 +238,15 @@ export function Prose({
           aria-label="Ask about this paragraph"
           aria-expanded={open}
           title={available ? 'Ask about this paragraph' : 'The agent cannot answer now'}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setOpened(true);
+            setToggled(!open);
+          }}
         >
           <Bubble />
         </button>
       </div>
-      {open && <AskPanel lesson={lesson} block={block} nearby={nearby} />}
+      {open && <AskPanel lesson={lesson} block={block} nearby={nearby} focus={opened} />}
     </>
   );
 }

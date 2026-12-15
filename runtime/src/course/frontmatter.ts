@@ -1,4 +1,7 @@
-import { parse } from 'yaml';
+import { parse, YAMLError } from 'yaml';
+
+/** Frontmatter that is not valid YAML: where, in words. */
+export class FrontmatterError extends Error {}
 
 export interface Document {
   data: Record<string, unknown>;
@@ -13,7 +16,15 @@ const FENCE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 export function splitFrontmatter(text: string): Document {
   const match = FENCE.exec(text);
   if (match === null) return { data: {}, body: text, bodyLine: 1 };
-  const parsed: unknown = parse(match[1] ?? '');
+  let parsed: unknown;
+  try {
+    parsed = parse(match[1] ?? '');
+  } catch (error) {
+    if (!(error instanceof YAMLError)) throw error;
+    // The frontmatter starts on the file's second line.
+    const line = (error.linePos?.[0]?.line ?? 0) + 1;
+    throw new FrontmatterError(`its frontmatter is not valid YAML (line ${line})`);
+  }
   const data =
     parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)

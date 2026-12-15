@@ -2,7 +2,14 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import type { Mode } from '../shared/types.js';
-import { num, splitFrontmatter, str, strList } from './frontmatter.js';
+import {
+  type Document,
+  FrontmatterError,
+  num,
+  splitFrontmatter,
+  str,
+  strList,
+} from './frontmatter.js';
 
 /** The newest course format this runtime reads; it reads every older one. */
 export const FORMAT = 1;
@@ -193,7 +200,13 @@ async function readState(folder: string, problems: string[]): Promise<CourseStat
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new NoCourse(folder);
     throw error;
   }
-  const data = JSON.parse(text) as Record<string, unknown>;
+  let data: Record<string, unknown> = {};
+  try {
+    data = JSON.parse(text) as Record<string, unknown>;
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    problems.push(`state.json is not valid JSON (${error.message}); read as an empty state.`);
+  }
   const format = num(data.format) ?? 1;
   if (format > FORMAT) throw new CourseFormatTooNew(format);
   const mode: Mode = data.mode === 'solo' ? 'solo' : 'team';
@@ -234,12 +247,26 @@ export async function loadCourse(root: string): Promise<Course> {
   const problems: string[] = [];
   const state = await readState(folder, problems);
   const where = (file: string) => relative(folder, file);
+  /** A file's frontmatter and body, or undefined, with the problem listed, when it does not parse. */
+  const read = async (file: string): Promise<(Document & { text: string }) | undefined> => {
+    const text = await readFile(file, 'utf8');
+    try {
+      return { ...splitFrontmatter(text), text };
+    } catch (error) {
+      if (!(error instanceof FrontmatterError)) throw error;
+      problems.push(`${where(file)}: ${error.message}; skipped.`);
+      return undefined;
+    }
+  };
 
   let project = '';
   let title = '';
   let summary = '';
   try {
-    const index = splitFrontmatter(await readFile(join(folder, 'map', 'index.md'), 'utf8'));
+    const index = (await read(join(folder, 'map', 'index.md'))) ?? {
+      data: {} as Record<string, unknown>,
+      body: '',
+    };
     project = str(index.data.project) ?? '';
     title = str(index.data.title) ?? firstHeading(index.body) ?? '';
     summary = str(index.data.summary) ?? '';
@@ -269,7 +296,9 @@ export async function loadCourse(root: string): Promise<Course> {
   const entities = new Map<string, MapEntity>();
   for (const file of await markdownFiles(join(folder, 'map'))) {
     if (file === join(folder, 'map', 'index.md')) continue;
-    const { data } = splitFrontmatter(await readFile(file, 'utf8'));
+    const doc = await read(file);
+    if (doc === undefined) continue;
+    const { data } = doc;
     const id = str(data.id);
     if (!claim(id, file)) continue;
     entities.set(id, {
@@ -285,7 +314,9 @@ export async function loadCourse(root: string): Promise<Course> {
 
   const outcomes = new Map<string, Outcome>();
   for (const file of await markdownFiles(join(folder, 'plan', 'outcomes'))) {
-    const { data, body } = splitFrontmatter(await readFile(file, 'utf8'));
+    const doc = await read(file);
+    if (doc === undefined) continue;
+    const { data, body } = doc;
     const id = str(data.id);
     if (!claim(id, file)) continue;
     outcomes.set(id, {
@@ -299,7 +330,9 @@ export async function loadCourse(root: string): Promise<Course> {
 
   const tracks: Track[] = [];
   for (const file of await markdownFiles(join(folder, 'plan', 'tracks'))) {
-    const { data, body } = splitFrontmatter(await readFile(file, 'utf8'));
+    const doc = await read(file);
+    if (doc === undefined) continue;
+    const { data, body } = doc;
     const id = str(data.id);
     if (!claim(id, file)) continue;
     const groups = Array.isArray(data.groups)
@@ -326,8 +359,9 @@ export async function loadCourse(root: string): Promise<Course> {
 
   const lessons = new Map<string, Lesson>();
   for (const file of await markdownFiles(join(folder, 'lessons'))) {
-    const text = await readFile(file, 'utf8');
-    const { data, body } = splitFrontmatter(text);
+    const doc = await read(file);
+    if (doc === undefined) continue;
+    const { data, body, text } = doc;
     const id = str(data.id);
     if (!claim(id, file)) continue;
     const lesson: Lesson = {
@@ -346,7 +380,9 @@ export async function loadCourse(root: string): Promise<Course> {
 
   const qna: Qna[] = [];
   for (const file of await markdownFiles(join(folder, 'qna'))) {
-    const { data, body } = splitFrontmatter(await readFile(file, 'utf8'));
+    const doc = await read(file);
+    if (doc === undefined) continue;
+    const { data, body } = doc;
     const id = str(data.id);
     if (!claim(id, file)) continue;
     const question = str(data.question);

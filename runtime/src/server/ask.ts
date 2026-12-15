@@ -248,7 +248,8 @@ export class AskService {
     const since = Date.now();
     const stop = cockpit.activity.follow(keyOf(id), (event) => {
       if (event.type !== 'tool-started' || Date.parse(event.at) < since - 1000) return;
-      this.#deps.emit({ type: 'reading', thread: id, summary: event.summary ?? event.tool });
+      const summary = readingSummary(event.summary ?? '', this.#deps.course().root);
+      if (summary !== undefined) this.#deps.emit({ type: 'reading', thread: id, summary });
     });
     this.#following.set(id, stop);
   }
@@ -327,6 +328,16 @@ export class AskService {
     this.#unfollow(thread.id);
     await this.#save(thread);
   }
+}
+
+/**
+ * What the agent is doing, for the learner: paths relative to the project,
+ * nothing for a step that says nothing (an empty summary, the skill's own name).
+ */
+export function readingSummary(summary: string, root: string): string | undefined {
+  const text = summary.trim().replaceAll(`${root}/`, '');
+  if (text === '' || /^[\w-]+:[\w-]+$/.test(text)) return undefined;
+  return text;
 }
 
 export class AskRefused extends Error {

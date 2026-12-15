@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AGENTS } from '../src/agents.js';
 import { loadCourse } from '../src/course/load.js';
 import { type Served, serve } from '../src/server/app.js';
-import { firstPrompt } from '../src/server/ask.js';
+import { firstPrompt, readingSummary } from '../src/server/ask.js';
 import type { CourseView, LessonView, ProgressView } from '../src/shared/types.js';
 import { sampleProject } from './helpers.js';
 
@@ -97,5 +97,16 @@ describe('firstPrompt', () => {
     expect(prompt).toContain('"""\nA request reaches the server.\n"""');
     expect(prompt).toContain('Map entities it names: unit.server, flow.record-event, unit.store');
     expect(prompt).toContain('Why " " " here?');
+  });
+});
+
+describe('readingSummary', () => {
+  it('shows paths from the project, and skips steps that say nothing', () => {
+    expect(readingSummary('/p/tally/src/store.ts', '/p/tally')).toBe('src/store.ts');
+    expect(readingSummary('Read source and map files', '/p/tally')).toBe(
+      'Read source and map files',
+    );
+    expect(readingSummary('drillme-runtime:ask', '/p/tally')).toBeUndefined();
+    expect(readingSummary('  ', '/p/tally')).toBeUndefined();
   });
 });
