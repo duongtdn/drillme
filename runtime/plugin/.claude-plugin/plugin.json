@@ -1,0 +1,9 @@
+{
+  "name": "drillme-runtime",
+  "description": "The skills the drillme server runs for a learner: answering questions about a course's code.",
+  "version": "0.0.0",
+  "author": {
+    "name": "Duong Nguyen"
+  },
+  "license": "MIT"
+}

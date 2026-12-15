@@ -1,0 +1,334 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, watch } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import type { ServerResponse } from 'node:http';
+import { basename, dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
+import { createCockpit, isCockpitError } from '@duongtdn/agent-cockpit';
+import { claudeCode } from '@duongtdn/agent-cockpit/claude-code';
+import { cockpitFastify } from '@duongtdn/agent-cockpit/fastify';
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import type { AgentRow } from '../agents.js';
+import { renderLesson } from '../course/lesson.js';
+import { type Course, FORMAT, loadCourse } from '../course/load.js';
+import { courseView, searchIndex } from '../course/view.js';
+import { LearnerStore } from '../learner/store.js';
+import type { AgentState, ProseBlock, ServerEvent, StatusView } from '../shared/types.js';
+import { AskRefused, AskService, MOST_QUESTION } from './ask.js';
+import { channel } from './channel.js';
+
+/** The package's root: the nearest folder above this file with the package's `package.json`. */
+function findPackageRoot(): string {
+  for (let dir = import.meta.dirname; ; dir = dirname(dir)) {
+    try {
+      const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { name?: string };
+      if (pkg.name === 'drillme') return dir;
+    } catch {
+      // No package here: look above.
+    }
+    if (dirname(dir) === dir) throw new Error('drillme: cannot find its own package.');
+  }
+}
+const packageRoot = findPackageRoot();
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+};
+
+export interface ServeOptions {
+  root: string;
+  port: number;
+  agent: AgentRow;
+  /** Where the built web is; the package's own by default. */
+  webDir?: string;
+  /** For tests: the cockpit's state folder. */
+  stateDirectory?: string;
+}
+
+export interface Served {
+  url: string;
+  link: string;
+  close(): Promise<void>;
+}
+
+/** The cockpit's name for a course: one per project folder, so two courses run side by side. */
+function appName(root: string): string {
+  const hash = createHash('sha256').update(root).digest('hex').slice(0, 8);
+  const base =
+    basename(root)
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '-')
+      .slice(0, 40) || 'course';
+  return `drillme-${base}-${hash}`;
+}
+
+/** Starts the course's server: the web, its API and the agent's cockpit. */
+export async function serve(options: ServeOptions): Promise<Served> {
+  const root = resolve(options.root);
+  let course: Course = await loadCourse(root);
+  const store = new LearnerStore(course.folder);
+  const listeners = new Set<(event: ServerEvent) => void>();
+  const emit = (event: ServerEvent) => {
+    for (const listener of listeners) listener(event);
+  };
+
+  let agent: AgentState = { kind: 'ready', agent: options.agent.name, tested: true };
+  const status = (): StatusView => ({ agent, problems: course.problems, runtimeFormat: FORMAT });
+  const setAgent = (next: AgentState) => {
+    agent = next;
+    emit({ type: 'status', status: status() });
+  };
+
+  const ask = new AskService({
+    course: () => course,
+    store,
+    emit,
+    needsTrust: () => setAgent({ kind: 'needs-trust', agent: options.agent.name, directory: root }),
+  });
+
+  const cockpit = await createCockpit({
+    name: appName(root),
+    directory: root,
+    driver: claudeCode({ pluginDir: join(packageRoot, 'plugin') }),
+    jobs: [ask.job()],
+    channel,
+    terminal: 'off',
+    maxSessions: 4,
+    idleTimeout: '15m',
+    ...(options.stateDirectory === undefined ? {} : { stateDirectory: options.stateDirectory }),
+  });
+  ask.attach(cockpit);
+
+  const checkAgent = async () => {
+    const found = cockpit.status();
+    if (found.agentVersion === undefined) {
+      setAgent({
+        kind: 'no-agent',
+        agent: options.agent.name,
+        reason: `${options.agent.name} was not found. ${options.agent.installAdvice}`,
+      });
+    } else if ((await options.agent.trusts(root)) === false) {
+      setAgent({ kind: 'needs-trust', agent: options.agent.name, directory: root });
+    } else {
+      setAgent({
+        kind: 'ready',
+        agent: options.agent.name,
+        version: found.agentVersion,
+        tested: found.tested,
+      });
+    }
+  };
+  await checkAgent();
+
+  // The course folder changes as lessons are built or updated: read it again.
+  let reloading: NodeJS.Timeout | undefined;
+  const watcher = watch(course.folder, { recursive: true }, (_event, file) => {
+    if (file !== null && String(file).startsWith('.learner')) return;
+    clearTimeout(reloading);
+    reloading = setTimeout(() => {
+      loadCourse(root).then(
+        (next) => {
+          course = next;
+          emit({ type: 'course-changed' });
+        },
+        (error: unknown) => console.error('drillme: could not read the course again:', error),
+      );
+    }, 250);
+  });
+
+  const app = Fastify({ bodyLimit: 64 * 1024 });
+  await app.register(cockpitFastify(cockpit), { prefix: '/cockpit' });
+
+  /** The origins of the page: this server's, and a development server's when one is named. */
+  const origins = new Set<string>();
+  if (process.env.DRILLME_DEV_ORIGIN) origins.add(process.env.DRILLME_DEV_ORIGIN);
+  /** The page's own API: its token, and no other site's page. */
+  const guard = (request: FastifyRequest, reply: FastifyReply): boolean => {
+    if (!cockpit.verify(request.raw)) {
+      void reply.code(401).send({ error: 'no-token' });
+      return false;
+    }
+    const from = request.headers.origin;
+    if (request.method !== 'GET' && from !== undefined && !origins.has(from)) {
+      void reply.code(403).send({ error: 'origin' });
+      return false;
+    }
+    return true;
+  };
+
+  app.get('/api/status', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    return status();
+  });
+
+  app.post('/api/status/check', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    await checkAgent();
+    return status();
+  });
+
+  app.get('/api/course', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    return courseView(course);
+  });
+
+  app.get('/api/search', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    return searchIndex(course);
+  });
+
+  app.get<{ Params: { id: string } }>('/api/lessons/:id', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const lesson = course.lessons.get(request.params.id);
+    if (lesson === undefined) return reply.code(404).send({ error: 'no-lesson' });
+    return renderLesson(course, lesson);
+  });
+
+  app.get<{ Params: { id: string } }>('/api/lessons/:id/threads', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    return ask.threadsOf(request.params.id);
+  });
+
+  app.get('/api/progress', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    return store.progress();
+  });
+
+  const trackBody = z.object({ track: z.string().min(1) });
+  app.post('/api/progress/track', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const body = trackBody.safeParse(request.body);
+    if (!body.success || !course.tracks.some((t) => t.id === body.data.track)) {
+      return reply.code(400).send({ error: 'no-track' });
+    }
+    return store.chooseTrack(body.data.track);
+  });
+
+  const lessonBody = z.object({
+    lesson: z.string().min(1),
+    what: z.enum(['opened', 'read']),
+    version: z.string().max(64).optional(),
+  });
+  app.post('/api/progress/lesson', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const body = lessonBody.safeParse(request.body);
+    if (!body.success || !course.lessons.has(body.data.lesson)) {
+      return reply.code(400).send({ error: 'no-lesson' });
+    }
+    return store.mark(body.data.lesson, body.data.what, body.data.version);
+  });
+
+  const askBody = z.object({
+    thread: z.string().optional(),
+    lesson: z.string().min(1),
+    block: z.string().min(1).max(50),
+    question: z.string().trim().min(1).max(MOST_QUESTION),
+  });
+  app.post('/api/ask', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const body = askBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad-question' });
+    if (agent.kind !== 'ready') return reply.code(409).send({ error: agent.kind });
+    const lesson = course.lessons.get(body.data.lesson);
+    if (lesson === undefined) return reply.code(404).send({ error: 'no-lesson' });
+    let paragraph = '';
+    let refs: string[] = [];
+    if (body.data.thread === undefined) {
+      const view = await renderLesson(course, lesson);
+      const block = view.blocks.find(
+        (b): b is ProseBlock => b.id === body.data.block && b.kind === 'prose',
+      );
+      if (block === undefined) return reply.code(404).send({ error: 'no-block' });
+      paragraph = block.text;
+      refs = block.refs;
+    }
+    try {
+      const input = { ...body.data, paragraph, refs };
+      if (input.thread === undefined) delete input.thread;
+      return await ask.ask(input as Parameters<AskService['ask']>[0]);
+    } catch (error) {
+      if (error instanceof AskRefused)
+        return reply.code(409).send({ error: error.code, message: error.message });
+      throw error;
+    }
+  });
+
+  // The page's live updates, as server-sent events read with fetch (it carries the token).
+  app.get('/api/events', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const raw: ServerResponse = reply.raw;
+    reply.hijack();
+    raw.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-store',
+      connection: 'keep-alive',
+    });
+    const send = (event: ServerEvent) => raw.write(`data: ${JSON.stringify(event)}\n\n`);
+    send({ type: 'status', status: status() });
+    const beat = setInterval(() => raw.write(': beat\n\n'), 20_000);
+    listeners.add(send);
+    request.raw.on('close', () => {
+      clearInterval(beat);
+      listeners.delete(send);
+    });
+  });
+
+  // The built web: its files, and its page for any other path.
+  const webDir = options.webDir ?? join(packageRoot, 'dist', 'web');
+  app.get('/*', async (request, reply) => {
+    const path = decodeURIComponent((request.raw.url ?? '/').split('?')[0] ?? '/');
+    const file = normalize(join(webDir, path));
+    const inside = !relative(webDir, file).startsWith('..') && file.startsWith(webDir + sep);
+    const type = TYPES[extname(file)];
+    if (inside && type !== undefined) {
+      try {
+        const body = await readFile(file);
+        const cache = path.startsWith('/assets/')
+          ? 'public, max-age=31536000, immutable'
+          : 'no-cache';
+        return reply.type(type).header('cache-control', cache).send(body);
+      } catch {
+        // Not a file: the page below.
+      }
+    }
+    if (path.startsWith('/assets/') || path.startsWith('/api/')) return reply.code(404).send();
+    try {
+      return reply
+        .type(TYPES['.html'] as string)
+        .header('cache-control', 'no-cache')
+        .send(await readFile(join(webDir, 'index.html')));
+    } catch {
+      return reply
+        .code(500)
+        .type('text/plain')
+        .send('The web was not built: run `pnpm build` in runtime/.');
+    }
+  });
+
+  await app.listen({ host: '127.0.0.1', port: options.port });
+  const address = app.server.address();
+  const port = typeof address === 'object' && address !== null ? address.port : options.port;
+  const url = `http://127.0.0.1:${port}/`;
+  origins.add(`http://127.0.0.1:${port}`);
+  origins.add(`http://localhost:${port}`);
+
+  return {
+    url,
+    link: cockpit.link(url),
+    async close() {
+      watcher.close();
+      clearTimeout(reloading);
+      await cockpit.close();
+      await app.close();
+    },
+  };
+}
+
+export { isCockpitError };
