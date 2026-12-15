@@ -6,6 +6,7 @@ import { AGENTS } from '../src/agents.js';
 import { loadCourse } from '../src/course/load.js';
 import { type Served, serve } from '../src/server/app.js';
 import { firstPrompt } from '../src/server/ask.js';
+import type { CourseView, LessonView, ProgressView } from '../src/shared/types.js';
 import { sampleProject } from './helpers.js';
 
 describe('serve', () => {
@@ -36,9 +37,9 @@ describe('serve', () => {
   });
 
   it('serves the course, a lesson and the learner’s progress', async () => {
-    const course = await (await get('/api/course')).json();
+    const course = (await (await get('/api/course')).json()) as CourseView;
     expect(course.title).toBe('Learn to work in tally');
-    const lesson = await (await get('/api/lessons/lesson.where-events-go')).json();
+    const lesson = (await (await get('/api/lessons/lesson.where-events-go')).json()) as LessonView;
     expect(lesson.blocks.length).toBeGreaterThan(3);
     expect((await get('/api/lessons/lesson.nope')).status).toBe(404);
     expect(await (await get('/api/progress')).json()).toEqual({ lessons: {} });
@@ -50,7 +51,7 @@ describe('serve', () => {
       headers: { 'cockpit-token': token, 'content-type': 'application/json' },
       body: JSON.stringify({ lesson: 'lesson.where-events-go', what: 'read', version: 'v1' }),
     });
-    const progress = await response.json();
+    const progress = (await response.json()) as ProgressView;
     expect(progress.current).toBe('lesson.where-events-go');
     expect(progress.lessons['lesson.where-events-go']).toMatchObject({ version: 'v1' });
   });
