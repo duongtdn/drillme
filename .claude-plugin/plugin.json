@@ -1,0 +1,10 @@
+{
+  "name": "drillme",
+  "description": "Turn a codebase into an interactive course: a project map, a plan from outcomes to activities, lessons that read the real code, inline questions and a Socratic dialogue with your coding agent.",
+  "version": "0.0.0",
+  "author": {
+    "name": "Duong Nguyen"
+  },
+  "repository": "https://github.com/duongtdn/drillme",
+  "license": "MIT"
+}

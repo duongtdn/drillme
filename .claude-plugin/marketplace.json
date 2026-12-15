@@ -1,0 +1,13 @@
+{
+  "name": "drillme",
+  "owner": {
+    "name": "Duong Nguyen"
+  },
+  "plugins": [
+    {
+      "name": "drillme",
+      "source": "./",
+      "description": "Turn a codebase into an interactive course that reads the real code."
+    }
+  ]
+}
