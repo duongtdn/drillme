@@ -1,0 +1,92 @@
+# The build: lessons, one outcome at a time
+
+Lessons are written in learning order so the course can be opened as soon
+as the first one is ready: outcomes ordered by `depends`, then by the
+first track's order. One outcome's lessons at a time.
+
+## For each outcome
+
+1. Skip an outcome whose lessons are written and approved (`course status`
+   lists the approved ones).
+2. For each of its lessons, in order:
+   1. `course building <lesson id>` (the page says it is being written).
+   2. Read the outcome (its evidence and activities), the map entities it
+      cites, and **the code its anchors point at**: write from the code,
+      not from memory of the map.
+   3. Write `drillme/lessons/<name>.md` (format below).
+   4. `course check`; fix every error in the lesson.
+3. `course building none`.
+4. **The first lesson ready:** start the server (below) and give the URL,
+   once in the run.
+5. Review the outcome's lessons (`gates.md`): team, the maintainer reads
+   them **on the page** (give the lesson URLs: `<server>/lesson/<id>`),
+   then `course stage build approved --outcome <id>`; solo, the verifier on
+   the lessons' claims, then the same command with `--by verifier`.
+6. When every outcome is approved: `course stage build approved`.
+
+## A lesson
+
+```markdown
+---
+id: lesson.where-events-go
+title: Where does an event go?
+outcomes: [outcome.trace-event]
+refs: [flow.record-event, unit.server, unit.store]
+minutes: 8
+---
+
+An event is never written to a file. A request reaches :ref[the
+server]{to=unit.server}, which hands it to :ref[the store]{to=unit.store};
+the store keeps it in memory.
+
+:::diagram[Who talks to whom]{around=unit.store depth=2}
+:::
+
+:::code-tour[From the request to memory]
+::stop{anchor=unit.server#handle}
+The server's only entry point: it checks the name and nothing else.
+::stop{anchor=unit.store#add}
+`add` pushes the event into a map. Nothing is saved.
+:::
+```
+
+- **Write for a developer new to this code**, not new to programming:
+  short paragraphs, one idea each, concrete, the *why* along with the
+  *what*. Every paragraph can be asked about: keep each self-contained
+  enough to be a good question's context.
+- **Name map entities** with `:ref[words]{to=<id>}`: the agent answering a
+  question is told, and reviewed QnA on them shows first.
+- **Never copy code into a lesson**: a code tour reads it live from the
+  project (`::stop{anchor=<entity>#<anchor>}`, a note after each stop). A
+  stop needs an anchor in the map: add one to the entity if needed (and
+  check it). A few lines of code in a code block only for what is not in
+  the project (a command to run, a shape to compare).
+- **Diagrams** draw the map: `{around=<id> depth=1|2}` or `{ids="a b c"}`;
+  `direction=TB` top to bottom. A diagram that needs a relation the map
+  lacks: add the relation to the map.
+- **Intent** a person did not confirm (solo, or a team answer skipped) is
+  marked: `:inferred[the claim]{from="README: …"}`.
+- **A form the runtime does not draw yet** (stepper, predict, self-check,
+  find-in-code, dialogue) is written as prose that does the same job as
+  well as text can, preceded by a comment for a later build:
+  `<!-- planned: :::stepper{flow=flow.record-event}; written as prose until the runtime draws it -->`.
+- The evidence guides the text: state the understanding target's points,
+  and meet each misconception head on or with a question that leads the
+  reader to see it.
+- `minutes`: an honest reading time.
+
+## The server
+
+Start it once, when the first lesson is ready, in the background
+*(Claude Code: a background shell)*:
+
+```
+"${CLAUDE_PLUGIN_ROOT}/scripts/drillme" serve --port 0
+```
+
+Its output gives the course's URL (with its access token) once it is
+ready: give that to the user. If it stops with a problem (`drillme
+doctor` checks: Node, tmux, the agent, trust of this folder), say what it
+says to do and go on building: the lessons are files, and
+`/drillme:serve` starts the server later. The page follows the files: no
+restart is needed as lessons are written.

@@ -25,7 +25,7 @@ const schema = {
   ...defaultSchema,
   attributes: {
     ...defaultSchema.attributes,
-    span: [...(defaultSchema.attributes?.span ?? []), 'className', 'dataRef'],
+    span: [...(defaultSchema.attributes?.span ?? []), 'className', 'dataRef', 'dataFrom', 'title'],
   },
 };
 
@@ -33,7 +33,9 @@ const toHtml = unified().use(remarkRehype).use(rehypeSanitize, schema).use(rehyp
 
 /**
  * Turns the text directives of a tree into HTML: `:ref[label]{to=id}` names a
- * map entity (`.ref`, with its id); any other is kept as its plain text.
+ * map entity (`.ref`, with its id); `:inferred[claim]{from="evidence"}` marks
+ * a claim about intent that no one confirmed (`.inferred`, with its
+ * evidence); any other is kept as its plain text.
  * Returns the ids named.
  */
 function markRefs(tree: Root): string[] {
@@ -44,6 +46,18 @@ function markRefs(tree: Root): string[] {
       const id = attributes.to ?? attributes.id ?? textOf(node);
       if (id) refs.push(id);
       node.data = { hName: 'span', hProperties: { className: ['ref'], dataRef: id } };
+    } else if (node.name === 'inferred') {
+      const from = attributes.from ?? '';
+      node.data = {
+        hName: 'span',
+        hProperties: {
+          className: ['inferred'],
+          dataFrom: from,
+          title: from
+            ? `Inferred, not confirmed by a maintainer. From: ${from}`
+            : 'Inferred, not confirmed by a maintainer.',
+        },
+      };
     } else {
       node.data = { hName: 'span' };
       node.children = [

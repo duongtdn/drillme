@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs the drillme runtime this plugin is pinned to: the plugin's version on npm.
+# From a clone of the repository with the runtime built, that build runs instead;
+# DRILLME_RUNTIME=<folder of the runtime package> chooses another one.
+set -e
+plugin="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -n "$DRILLME_RUNTIME" ]; then
+  exec node "$DRILLME_RUNTIME/bin/drillme.js" "$@"
+fi
+if [ -f "$plugin/runtime/dist/server/cli.js" ]; then
+  exec node "$plugin/runtime/bin/drillme.js" "$@"
+fi
+version="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$plugin/.claude-plugin/plugin.json" | head -n 1)"
+exec npx -y "drillme@$version" "$@"

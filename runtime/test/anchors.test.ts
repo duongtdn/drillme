@@ -18,6 +18,11 @@ describe('locate', () => {
     expect(locate(code, { path: 'a.py', symbol: 'f' })).toEqual({ start: 4, end: 7 });
   });
 
+  it('finds a heading whose name has a dot, whole', () => {
+    const doc = lines('# Skill\n\n## Step 3.5 — Check\nDo it.\n\n## Step 4\nNext.');
+    expect(locate(doc, { path: 'a.md', symbol: 'Step 3.5 — Check' })).toEqual({ start: 3, end: 5 });
+  });
+
   it('finds a Markdown section, to the next heading of its level', () => {
     const code = lines('# T\n## Setup\ntext\n### Sub\nmore\n## Next\n');
     expect(locate(code, { path: 'a.md', symbol: 'Setup' })).toEqual({ start: 2, end: 5 });

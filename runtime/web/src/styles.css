@@ -946,3 +946,23 @@ h3.block-heading {
     flex: 1 1 100%;
   }
 }
+
+/* A claim about intent that no one confirmed: marked, with its evidence on hover. */
+.inferred {
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.inferred::after {
+  content: "inferred";
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 0.72em;
+  font-weight: 500;
+  line-height: 1.5;
+  vertical-align: 1px;
+  color: var(--warn);
+  background: var(--warn-soft);
+}

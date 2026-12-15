@@ -9,10 +9,12 @@ drillme/
   state.json
   map/index.md
   map/<kind>/<entity>.md
+  plan/intent.md
   plan/outcomes/<outcome>.md
   plan/tracks/<track>.md
   lessons/<lesson>.md
   qna/<qna>.md
+  .work/               authoring's working files (surveys, claims to check), ignored by git
   .learner/            the learner's own, ignored by git
 ```
 
@@ -31,6 +33,21 @@ and `drillme doctor` lists what is wrong: one bad file never stops a course.
     { "name": "books", "path": "books", "readOnly": true }
   ],
   "building": "lesson.reports",
+  "stages": {
+    "map": {
+      "state": "approved",
+      "approved": {
+        "at": "2026-12-15T10:02:11.000Z",
+        "by": "maintainer",
+        "hash": "3f1c…",
+        "files": { "map/index.md": "a41e…", "map/units/server.md": "9b02…" }
+      }
+    },
+    "outcomes": { "state": "review" },
+    "evidence": { "state": "pending" },
+    "activities": { "state": "pending" },
+    "build": { "state": "pending" }
+  },
   "updatedAt": "2026-12-15"
 }
 ```
@@ -44,6 +61,13 @@ and `drillme doctor` lists what is wrong: one bad file never stops a course.
   `readOnly` for one the learner is not expected to change. The first is
   the default repository of an anchor.
 - `building`: the lesson being written now, if any; the page says so.
+- `stages`: how far the authoring commands are, for each layer in the
+  order it is made (`map`, `outcomes`, `evidence`, `activities`,
+  `build`): `pending`, `drafting`, `review` or `approved`. An approval
+  records who approved it, when, and a hash of each part of the layer, so
+  a later run can name the parts edited by hand since. `build` also
+  records each outcome whose lessons were approved (`outcomes`). Written
+  by `drillme course stage`; the runtime does not read it.
 
 ## The map
 
@@ -80,6 +104,11 @@ provenance: derived
 
 ## The plan
 
+`plan/intent.md` keeps the interviews' questions and answers (project
+intent, learner intent) in free Markdown, so a later run never asks again
+and outcomes can cite them. An answer no one gave is marked *inferred*,
+with its evidence.
+
 An outcome is what the developer will be able to do:
 
 ```yaml
@@ -93,9 +122,12 @@ lessons: [lesson.where-events-go]
 ```
 
 `lessons` lists the outcome's lessons in order; a lesson listed with no
-file yet is shown "in preparation". The body holds the evidence (the
-points to state, the misconceptions to probe) and the activities, for the
-agent.
+file yet is shown "in preparation". The body says why the outcome
+matters, then two sections, each a layer of the plan approved on its own:
+`## Evidence` (the points to state, the misconceptions to probe, leading
+questions, self-checks) and `## Activities` (the lessons and the form of
+each activity, with its reason). A section runs to the next `## `
+heading.
 
 A track is an ordered list of groups of outcomes, for one kind of learner:
 
@@ -140,6 +172,11 @@ Nothing is saved.
 - Every paragraph, list, quote or table can be asked about. `:ref[text]{to=id}`
   names a map entity in it: the agent is told, and reviewed QnA on that
   entity is offered first.
+- `:inferred[claim]{from="evidence"}` marks a claim about intent that no
+  one who knows the project confirmed; the page marks it *inferred* and
+  shows its evidence.
+- An HTML comment (`<!-- … -->`) is not shown: the authoring commands
+  leave notes for a later build in them.
 - `:::diagram[title]{ids="a b c"}` draws those entities and their
   relations; `{around=id depth=n}` draws an entity and its neighbours;
   `direction=TB` lays it out top to bottom.

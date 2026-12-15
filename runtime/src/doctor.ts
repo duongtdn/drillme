@@ -117,20 +117,11 @@ export async function doctor(root: string, agent: AgentRow): Promise<Check[]> {
           name: 'git',
           verdict: 'warn',
           message:
-            'git is not installed: "Send to course" is off, and code is read without its commit.',
+            'git is not installed: code is read without its commit, and a moved anchor cannot be shown as it was.',
           fix: 'Install git.',
         }
       : { name: 'git', verdict: 'ok', message: git },
   );
-  if (git !== undefined && (await output('gh', ['--version'])) === undefined) {
-    checks.push({
-      name: 'gh',
-      verdict: 'warn',
-      message:
-        'The GitHub CLI is not installed: pull requests are opened by hand from a printed link.',
-    });
-  }
-
   try {
     const course = await loadCourse(root);
     checks.push({

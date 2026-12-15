@@ -130,7 +130,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
   // The course folder changes as lessons are built or updated: read it again.
   let reloading: NodeJS.Timeout | undefined;
   const watcher = watch(course.folder, { recursive: true }, (_event, file) => {
-    if (file !== null && String(file).startsWith('.learner')) return;
+    if (file !== null && /^\.(learner|work)\b/.test(String(file))) return;
     clearTimeout(reloading);
     reloading = setTimeout(() => {
       loadCourse(root).then(

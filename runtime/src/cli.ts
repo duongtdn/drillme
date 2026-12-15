@@ -9,6 +9,7 @@ const HELP = `drillme — serve a course that teaches a codebase
 Usage:
   drillme serve [--dir <project>] [--port <n>] [--agent <id>]
   drillme doctor [--dir <project>] [--agent <id>]
+  drillme course <step> [--dir <project>]   The steps that make a course (drillme course --help).
 
   --dir     The folder that holds drillme/ (default: the current folder).
   --port    The port to serve on, on 127.0.0.1 (default 4320; 0 for any free one).
@@ -24,6 +25,10 @@ function version(): string {
 }
 
 export async function main(argv: string[]): Promise<number> {
+  if (argv[0] === 'course') {
+    const { courseCommand } = await import('./authoring/cli.js');
+    return courseCommand(argv.slice(1).filter((arg) => arg !== '--help' && arg !== '-h'));
+  }
   let parsed: ReturnType<typeof parse>;
   function parse() {
     return parseArgs({

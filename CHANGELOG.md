@@ -17,6 +17,17 @@ versions follow semver and stay `0.x` until 1.0.
   and dark themes. Any paragraph can be asked about: the learner's own
   coding agent answers from the code, read-only, through
   `@duongtdn/agent-cockpit` (Claude Code today).
+- The plugin's first commands: `/drillme:init` (map, plan, then lessons,
+  with review gates in the session in team mode and a verifier in solo
+  mode; resumes where it stopped) and `/drillme:serve`; the subagents
+  `explorer` and `verifier`.
+- `drillme course`, the steps the authoring commands need exact: `start`,
+  `status`, `stage` (approvals with a hash of each layer, so a later run
+  names what was edited by hand), `building`, `size` (the survey split into
+  units of comparable weight), `check` (anchors, references, diagrams and
+  code tours of every lesson) and `ignore`.
+- Lessons mark a claim about intent no one confirmed with
+  `:inferred[…]{from=…}`; the page shows the mark and its evidence.
 - CI, and a release workflow that publishes the npm package from a tag.
 
 - Repository created.

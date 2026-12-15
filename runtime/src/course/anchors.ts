@@ -167,7 +167,12 @@ function blockFrom(lines: string[], start: number): Span {
 /** Where an anchor points in a file's lines, or undefined when it is not there. */
 export function locate(lines: string[], anchor: Anchor): Span | undefined {
   if (anchor.symbol !== undefined) {
-    // `Outer.inner`: the inner symbol within the outer one's block.
+    // A name with a dot is first looked for whole (a heading "Step 3.5"),
+    // then as `Outer.inner`: the inner symbol within the outer one's block.
+    if (anchor.symbol.includes('.')) {
+      const whole = definitionLine(lines, anchor.symbol, 0, lines.length);
+      if (whole >= 0) return blockFrom(lines, whole);
+    }
     let span: Span = { start: 1, end: lines.length };
     for (const part of anchor.symbol.split('.')) {
       const at = definitionLine(lines, part, span.start - 1, span.end);
