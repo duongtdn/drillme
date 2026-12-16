@@ -7,6 +7,7 @@ import { currentTrack, lessonState, lessonsOf, useApp } from '../state';
 import { Prose } from './Ask';
 import { DialogueCard, FindInCode } from './agentForms';
 import { Code, CodeTour, Diagram, Heading, Unsupported } from './blocks';
+import { Feedback } from './Feedback';
 import { Check, Stepper } from './forms';
 import { Sidebar } from './Sidebar';
 import { Widget } from './Widget';
@@ -338,6 +339,7 @@ export function LessonPage({ id }: { id: string }) {
                   </div>
                 </>
               )}
+              <Feedback key={shown.meta.id} target={shown.meta.id} what="this lesson" />
               <div ref={end} style={{ height: '1px' }} aria-hidden="true" />
             </>
           )}

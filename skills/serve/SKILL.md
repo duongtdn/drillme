@@ -28,6 +28,6 @@ Arguments: `$ARGUMENTS`
 4. Say it runs until stopped, and how: it stops with the session, or by
    stopping that background shell.
 5. Run `"${CLAUDE_PLUGIN_ROOT}/scripts/drillme" course check`: if it says
-   the code a lesson names changed since the build, or that learners'
-   notes wait in the inbox, say so in one line and suggest
-   `/drillme:update`.
+   the code a lesson names changed since the build, that learners' notes
+   or feedback wait in the inbox, or that a track does not open with an
+   orientation outcome, say so in one line and suggest `/drillme:update`.

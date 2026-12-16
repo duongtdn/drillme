@@ -112,6 +112,7 @@ export function DiagramSvg({
       {block.nodes.map((node) => {
         const classes = ['node'];
         if (near(node.id)) classes.push('on');
+        if (block.highlight?.includes(node.id)) classes.push('here');
         if (marks.lit === node.id) classes.push('lit');
         else if (marks.visited?.has(node.id)) classes.push('visited');
         return (
@@ -141,7 +142,11 @@ export function DiagramSvg({
 
 /** A static diagram of map entities and their relations, laid out by the server. */
 export function Diagram({ block }: { block: DiagramBlock }) {
-  const label = `Diagram: ${block.title || 'how the parts relate'}. ${block.edges
+  const here = block.nodes
+    .filter((n) => block.highlight?.includes(n.id))
+    .map((n) => n.label)
+    .join(', ');
+  const label = `Diagram: ${block.title || 'how the parts relate'}.${here ? ` This lesson: ${here}.` : ''} ${block.edges
     .map((e) => {
       const from = block.nodes.find((n) => n.id === e.from)?.label;
       const to = block.nodes.find((n) => n.id === e.to)?.label;
@@ -155,7 +160,7 @@ export function Diagram({ block }: { block: DiagramBlock }) {
           <h2>{block.title}</h2>
         </div>
       )}
-      <div class="diagram">
+      <div class={block.highlight?.length ? 'diagram has-here' : 'diagram'}>
         <DiagramSvg block={block} label={label} />
         {block.problem !== undefined && <div class="problem">{block.problem}</div>}
       </div>

@@ -60,6 +60,8 @@ export const api = {
     title?: string;
     text?: string;
   }) => call<HarvestView>('/api/harvest/edit', change),
+  feedback: (target: string, text: string) =>
+    call<{ written: string }>('/api/feedback', { target, text }),
   sendHarvest: () =>
     call<{ written: string[]; message: string; view: HarvestView }>('/api/harvest/send', {}),
   dialogue: (outcome: string) =>

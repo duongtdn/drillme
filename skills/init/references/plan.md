@@ -22,6 +22,34 @@ apart).
 
 ## Outcomes
 
+### The approach: the whole first, then each part
+
+A reader new to a codebase cannot place a detail until they have the
+picture it belongs to. Every track leads them in the same way:
+
+```
+1. The picture        an orientation outcome: the parts (or layers) of the
+                      system and how they relate; no code yet
+2. One part at a time groups in the order the picture suggests (from the
+                      outside in, or along the data's path), each part
+                      placed on the picture again
+3. Deeper in a part   within a part: what it is for → how it works → the
+                      real code → the cases that matter
+```
+
+- **The orientation outcome** (`kind: orientation`) opens every track; the
+  tracks share it unless their pictures differ. Its title says what the
+  reader can do: "Explain the parts of <project> and how they relate".
+  Its `refs` are the entities of the picture: the few parts (five to nine)
+  a newcomer must tell apart, at one level of detail, from the map's
+  overview (`map/index.md`). A large system may need two: the whole, then
+  the layers inside the main part.
+- **Each later outcome belongs to a part of the picture** and says which.
+  Its first lesson places it there; its lessons go from the concept to the
+  code, never the reverse.
+- `course check` notes a track that does not open with an orientation
+  outcome.
+
 ### The plan interview (team)
 
 Short and targeted: only what the map cannot tell. Choose the questions
@@ -74,14 +102,27 @@ Why: newcomers change the server first (intent: "what must they do first");
 it rests on flow.record-event and unit.store.
 ```
 
+The orientation outcome adds `kind: orientation`:
+
+```yaml
+---
+id: outcome.the-picture
+kind: orientation
+title: Explain the parts of tally and how they relate
+depends: []
+refs: [unit.server, unit.store, unit.report]
+lessons: []
+---
+```
+
 - A title says what the developer **can do** ("Add a metric to the
   report", not "The report").
 - `depends`: the outcomes it builds on. They order the build and give the
   agent context; they are never shown as prerequisites.
 - The text cites the intent answer and the map entities it comes from.
 - `lessons` stays empty until the activities.
-- A handful of outcomes per track (three to eight); a first outcome a
-  newcomer reaches in minutes.
+- A handful of outcomes per track (three to eight), the orientation
+  outcome first: the reader has the picture in ten to fifteen minutes.
 
 Run `course check`, then the gate (`gates.md`).
 
@@ -118,6 +159,9 @@ its activities and **the reason for each form**:
 ## Activities
 
 ### lesson.where-events-go — Where does an event go? (8 min)
+- diagram {ids="unit.server unit.store unit.report" highlight="unit.server
+  unit.store"}: where this sits — the picture again, this lesson's parts
+  marked.
 - prose: the path in two sentences — the reader needs the whole first.
 - diagram {around=unit.store depth=2}: who talks to whom — structure, not time.
 - code tour: unit.server#handle, unit.store#add — the real code is short.
@@ -129,6 +173,14 @@ its activities and **the reason for each form**:
 ```
 
 and list the lesson ids in the outcome's `lessons` frontmatter.
+
+The orientation outcome's lessons: the picture (a diagram of its `refs`,
+`direction` as the system reads), what each part is for in a sentence or
+two, how they relate (the relations the arrows carry), and one flow walked
+across the parts (a stepper) so the picture moves; no code tour yet, a
+predict or a self-check (match the parts to their roles) to make the
+reader use it. Every later lesson opens with the picture, its parts
+marked (`highlight`).
 
 **Form follows knowledge.** Animation (a stepper) only for knowledge with
 a time dimension (a flow, a state change, an order of steps); interaction

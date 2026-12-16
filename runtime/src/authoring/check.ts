@@ -218,6 +218,19 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
     }
   }
 
+  for (const track of course.tracks) {
+    const first = track.groups[0]?.outcomes[0];
+    if (first === undefined) continue;
+    if (course.outcomes.get(first)?.orientation !== true) {
+      findings.push({
+        level: 'note',
+        where: track.id,
+        message:
+          'it does not open with an orientation outcome (`kind: orientation`: the picture of the parts and how they relate); run /drillme:update to add one.',
+      });
+    }
+  }
+
   for (const outcome of course.outcomes.values()) {
     const missing = outcome.lessons.filter((id) => !course.lessons.has(id));
     if (missing.length > 0) {

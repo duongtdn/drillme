@@ -121,6 +121,10 @@ lessons: [lesson.where-events-go]
 ---
 ```
 
+`kind: orientation` marks the outcome a track opens with: the picture of
+the system's parts and how they relate, before any part is taught;
+`drillme course check` notes a track that does not open with one.
+
 `lessons` lists the outcome's lessons in order; a lesson listed with no
 file yet is shown "in preparation". The body says why the outcome
 matters, then two sections, each a layer of the plan approved on its own:
@@ -186,6 +190,8 @@ Nothing is saved.
 - `:::diagram[title]{ids="a b c"}` draws those entities and their
   relations; `{around=id depth=n}` draws an entity and its neighbours;
   `direction=TB` lays it out top to bottom.
+  `highlight="a b"` marks some of those drawn: where a lesson sits on the
+  course's picture.
 - `:::code-tour[title]` shows the real code, read when the page opens:
   each `::stop{anchor=entity#name}` and the note that follows it. A tour of
   one stop is `:::code-tour{anchor=entity#name}` with its note as content.
@@ -262,14 +268,14 @@ rests on, as checked when it was harvested.
 
 ## Inbox
 
-`drillme/inbox/<name>.md`: notes from learners' questions, for the people
-who maintain the course. `/drillme:plan` and `/drillme:update` fold each
+`drillme/inbox/<name>.md`: notes from learners' questions and readers'
+feedback, for the people who maintain the course. `/drillme:plan` and `/drillme:update` fold each
 in through their review, then remove it.
 
 ```yaml
 ---
 id: inbox.count-survives-restart
-kind: misconception          # or gap
+kind: misconception          # or gap, or feedback
 refs: ["outcome.trace-event", "unit.store"]
 from: harvest
 ---
@@ -279,7 +285,10 @@ A common mix-up: … What is true: …
 ```
 
 A `misconception` is for an outcome's `## Evidence` (misconceptions to
-probe); a `gap`, for the lesson that should have said it.
+probe); a `gap`, for the lesson that should have said it. A `feedback` note (`from:
+reader`, written by "Feedback on this lesson" or "on this track" on the
+page) says what did not work for a reader: its `refs` name the lesson, the
+track, or `course`; update reworks the lesson, or the plan, accordingly.
 
 ## `.learner/`
 

@@ -115,6 +115,8 @@ export interface DiagramBlock {
   height: number;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
+  /** The entities marked: where the lesson sits on the picture. */
+  highlight?: string[];
   problem?: string;
 }
 

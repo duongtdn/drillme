@@ -50,6 +50,23 @@ The server's only entry point: it checks the name and nothing else.
 :::
 ```
 
+- **Lead the reader in** (the approach in `plan.md`):
+  - A lesson after the orientation **opens with where it sits**: the
+    orientation's picture, its parts marked, and one sentence that says
+    which part this is and what it is for.
+
+    ```markdown
+    :::diagram[Where this sits]{ids="unit.server unit.store unit.report" highlight="unit.store"}
+    :::
+    ```
+  - Then **the concept before the mechanism, the mechanism before the
+    code**: what the part is for, in words a newcomer has; how it works,
+    with a diagram or a stepper; then the real code (a code tour); then
+    the cases that matter. Never open with code.
+  - Bring in **one new idea at a time**; name each new term and tie it to
+    the picture before using it.
+  - End with **what to take away**, in two or three sentences, and what
+    comes next on the picture.
 - **Write for a developer new to this code**, not new to programming:
   concrete, one idea per paragraph, the *why* along with the *what*.
   - Short sentences that still carry the whole point.
@@ -66,7 +83,8 @@ The server's only entry point: it checks the name and nothing else.
   check it). A few lines of code in a code block only for what is not in
   the project (a command to run, a shape to compare).
 - **Diagrams** draw the map: `{around=<id> depth=1|2}` or `{ids="a b c"}`;
-  `direction=TB` top to bottom. A diagram that needs a relation the map
+  `direction=TB` top to bottom; `highlight="a b"` marks parts of what is
+  drawn. A diagram that needs a relation the map
   lacks: add the relation to the map.
 - **Intent** a person did not confirm (solo, or a team answer skipped) is
   marked: `:inferred[the claim]{from="README: …"}`.

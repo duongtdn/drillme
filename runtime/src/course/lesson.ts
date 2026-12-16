@@ -443,6 +443,7 @@ export async function renderLesson(course: Course, lesson: Lesson): Promise<Less
           if (attributes.around) request.around = attributes.around;
           if (attributes.depth) request.depth = Number(attributes.depth) || 1;
           if (attributes.direction === 'TB') request.direction = 'TB';
+          if (attributes.highlight) request.highlight = list(attributes.highlight);
           blocks.push(buildDiagram(course, request));
         } else if (node.name === 'code-tour') {
           blocks.push(await codeTour(course, node, nextId()));

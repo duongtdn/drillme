@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Arrow } from '../icons';
 import { lessonPath, navigate } from '../router';
 import { currentTrack, lessonsOf, useApp } from '../state';
+import { Feedback } from './Feedback';
 
 /** First open: the course, its repositories, and one card per track. */
 export function Welcome() {
@@ -165,6 +166,9 @@ export function Welcome() {
               </span>
             )}
           </div>
+          {track !== undefined && (
+            <Feedback key={track.id} target={track.id} what={`the track “${track.title}”`} />
+          )}
           {course.mode === 'solo' && <AnotherGoal />}
         </>
       )}

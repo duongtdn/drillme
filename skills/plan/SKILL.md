@@ -63,7 +63,9 @@ Record the question and answer in `plan/intent.md`, under
 
 Read the plan, the map and `plan/intent.md` first.
 
-- **A new track**: its outcomes from the goal, as `plan.md` says. Reuse
+- **A new track**: its outcomes from the goal, as `plan.md` says; it opens
+  with the orientation outcome (reuse the course's when its picture fits
+  the goal), then the parts the goal needs, in the picture's order. Reuse
   each existing outcome that already teaches what the goal needs (it keeps
   its lessons); write new outcomes only for the rest. Write
   `plan/tracks/<id>.md` with an `order` after the existing tracks; its

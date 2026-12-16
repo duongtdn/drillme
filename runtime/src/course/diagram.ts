@@ -14,6 +14,8 @@ export interface DiagramRequest {
   around?: string;
   depth?: number;
   direction?: 'LR' | 'TB';
+  /** The entities to mark: where the lesson sits on the picture. */
+  highlight?: string[];
 }
 
 export function neighbourhood(course: Course, start: string, depth: number): string[] {
@@ -110,6 +112,12 @@ export function buildDiagram(course: Course, request: DiagramRequest): DiagramBl
       ),
     })),
   };
+  const highlight = request.highlight ?? [];
+  if (highlight.length > 0) block.highlight = highlight.filter((id) => present.includes(id));
+  const outside = highlight.filter((id) => !present.includes(id));
   if (missing.length > 0) block.problem = `Not in the map: ${missing.join(', ')}.`;
+  else if (outside.length > 0) {
+    block.problem = `To mark, but not drawn: ${outside.join(', ')}.`;
+  }
   return block;
 }

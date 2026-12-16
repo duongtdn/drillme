@@ -1594,3 +1594,57 @@ h3.block-heading {
 .widget-caption {
   margin-top: 12px;
 }
+
+/* "Where this sits": the lesson's part marked on the course's picture. */
+.diagram.has-here .node:not(.here):not(.on) {
+  opacity: 0.55;
+}
+.diagram .node.here rect {
+  fill: var(--mint-soft);
+  stroke: var(--mint-text);
+  stroke-width: 2;
+}
+.diagram .node.here .kind {
+  fill: var(--mint-text);
+}
+
+.feedback-open {
+  margin: 32px 0 8px;
+}
+.feedback {
+  margin: 32px 0 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 760px;
+}
+.feedback p {
+  margin: 0;
+  font-size: 14px;
+}
+.feedback textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.feedback-actions,
+.feedback .command {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.feedback .command code {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 13px;
+}

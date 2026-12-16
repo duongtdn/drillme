@@ -14,6 +14,7 @@ import { renderLesson } from '../course/lesson.js';
 import { type Course, FORMAT, loadCourse } from '../course/load.js';
 import { courseView, searchIndex } from '../course/view.js';
 import { BRIDGE_JS, readWidgetFile, WIDGET_HEADERS } from '../course/widget.js';
+import { feedbackTarget, MOST_FEEDBACK, writeFeedback } from '../learner/feedback.js';
 import { Harvest } from '../learner/harvest.js';
 import { LearnerStore } from '../learner/store.js';
 import type {
@@ -355,6 +356,19 @@ export async function serve(options: ServeOptions): Promise<Served> {
       return reply.code(404).send({ error: 'no-candidate' });
     }
     return harvest.view(course);
+  });
+
+  const feedbackBody = z.object({
+    target: z.string().min(1).max(200),
+    text: z.string().trim().min(1).max(MOST_FEEDBACK),
+  });
+  app.post('/api/feedback', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const body = feedbackBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad-request' });
+    const target = feedbackTarget(course, body.data.target);
+    if (target === undefined) return reply.code(404).send({ error: 'no-target' });
+    return { written: await writeFeedback(course, target, body.data.text) };
   });
 
   app.post('/api/harvest/send', async (request, reply) => {

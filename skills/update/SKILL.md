@@ -1,14 +1,17 @@
 ---
 name: update
-description: Bring this project's drillme course up to date with the code that moved since it was built, and fold in the notes learners sent (drillme/inbox/) - map, then plan, then lessons, reviewing only what changed.
+description: Bring this project's drillme course up to date with the code that moved since it was built, fold in the notes and feedback readers sent (drillme/inbox/), and rework what readers found hard - map, then plan, then lessons, reviewing only what changed.
+argument-hint: "[\"<lesson or track>: <feedback>\"]"
 disable-model-invocation: true
 ---
 
 # /drillme:update
 
+Arguments: `$ARGUMENTS`
+
 The course was built from a commit of each repository (`drillme/state.json`).
-The code moved on, and learners may have sent notes (`drillme/inbox/`:
-common mix-ups, lesson gaps). You bring the course up to date, layer by
+The code moved on, and readers may have sent notes (`drillme/inbox/`:
+common mix-ups, lesson gaps, feedback on a lesson or a track). You bring the course up to date, layer by
 layer, touching only what the changes reach.
 
 ## Rules that hold throughout
@@ -34,8 +37,13 @@ solo: the verifier).
    and files since the build; the map entities whose anchored files
    changed, with broken anchors (files deleted); the lessons and QnA that
    name them; their outcomes; the files added that no entity anchors; the
-   learners' notes in the inbox. Nothing listed: say the course is up to
-   date; stop.
+   learners' notes in the inbox. Then `course check`: it notes a track
+   that does not open with an orientation outcome (a course built before
+   the approach in `plan.md`, "The approach").
+   - `$ARGUMENTS` holds feedback (`<lesson, track or "course">: <what>`):
+     treat it as a `feedback` note on that target (§3, §4).
+   - Nothing listed, no such note, no feedback: say the course is up to
+     date; stop.
 3. Tell the user in a few lines what moved and what it reaches, and what
    you will do. Team mode: ask before starting (a big change may be worth
    a fresh `/drillme:init` of part of the map instead).
@@ -81,6 +89,12 @@ The plan changes when:
   outcome's `## Evidence`, as a misconception to probe, in the words of
   the course (dedupe with those there);
 - a **gap** asks for a new activity (most gaps are for a lesson: §4).
+- a **feedback** note on a track or on the course (its `refs`), or a track
+  `course check` says opens without an orientation outcome: the course's
+  shape. Read the feedback, then revise the plan by the steps of
+  `${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md` §2–§3 (no new goal): most
+  often the approach in `plan.md` — an orientation outcome first, the
+  parts in the picture's order, each outcome placed on the picture.
 
 Change only those outcomes, then hold the gates of the touched layers
 (outcomes, evidence, activities) as `plan.md` and `gates.md` say. No plan
@@ -90,11 +104,17 @@ change: skip.
 
 The lessons to rebuild: those `course changes` lists (they name a changed
 entity), those of an outcome whose evidence or activities changed, and
-those a gap note names. For each, outcome by outcome, as `build.md` says:
+those a gap note names, those a `feedback` note names, and, when the plan
+gained an orientation outcome, its lessons and every lesson that should
+now open with "where this sits" (`build.md`, "Lead the reader in"). For each, outcome by outcome, as `build.md` says:
 
 1. Read the lesson against the new code and the new plan; change what is
    no longer true or no longer enough; leave the rest as it is (the
    learner who read it should find the same lesson, corrected).
+   For a `feedback` note, rework what the reader says did not work, as
+   far as it goes and as `build.md` says to write (more is not better: a
+   lesson "too dense" gets shorter and steadier, not longer); keep what
+   worked.
 2. When the change matters to a learner who read it before, add at the
    top of its frontmatter `changes`, newest first:
    `- { at: <today, YYYY-MM-DD>, what: "<one or two sentences: what is now different, for the learner>" }`.
@@ -107,13 +127,14 @@ those a gap note names. For each, outcome by outcome, as `build.md` says:
 
 ## 5. The end
 
-1. Remove each inbox note you folded in (§3, §4). A note you did not take
+1. Remove each inbox note you folded in (§3, §4), feedback included. A note you did not take
    in (not true of the code, or out of scope): team: say why and ask
    whether to remove it; solo: remove it and say why.
 2. `course updated`: records today's commits and the date of the update.
 3. `course check`: no error, and no lesson left touched.
 4. The report, in the session: what moved, each change's class and what
-   was done, the intent claims and their fate, the notes folded in, the
+   was done, the intent claims and their fate, the notes and feedback
+   folded in (for each feedback: what you changed for it), the
    lessons that now tell their readers what changed, and in team mode any
    gate left waiting. List the files you wrote and suggest a commit
    message (`drillme: update to <short commits>`).

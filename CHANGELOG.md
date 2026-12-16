@@ -26,6 +26,16 @@ versions follow semver and stay `0.x` until 1.0.
   names what was edited by hand), `building`, `size` (the survey split into
   units of comparable weight), `check` (anchors, references, diagrams and
   code tours of every lesson) and `ignore`.
+- The whole first. A track opens with an orientation outcome (`kind:
+  orientation`): the picture of the system's parts and how they relate,
+  before any part; later lessons open with that picture, their part
+  marked (a diagram's `highlight`), and go from the concept to the code.
+  `drillme course check` notes a track without one; `/drillme:update` adds
+  it to a course built before.
+- Feedback. "Feedback on this lesson" (and on a track) writes what did not
+  work for the reader to the inbox; `/drillme:update` reworks the lesson,
+  or the plan, through the course's review, and also takes feedback as its
+  argument.
 - Custom widgets. A lesson may show a widget of its own
   (`:::widget{id=…}`, `drillme/widgets/<id>/`) where no other form can,
   with the plan's reason: it runs in a sandboxed frame with no network and

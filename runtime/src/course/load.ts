@@ -44,6 +44,8 @@ export interface Outcome {
   depends: string[];
   refs: string[];
   lessons: string[];
+  /** `kind: orientation`: the picture a track opens with, the parts and how they relate. */
+  orientation: boolean;
   /** Its `## Evidence` section: the understanding target, for the dialogue. */
   evidence: string;
 }
@@ -368,6 +370,7 @@ export async function loadCourse(root: string): Promise<Course> {
       depends: strList(data.depends),
       refs: strList(data.refs),
       lessons: strList(data.lessons),
+      orientation: str(data.kind) === 'orientation',
       evidence: sectionOf(body, 'Evidence'),
     });
   }
