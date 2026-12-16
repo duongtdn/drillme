@@ -1,4 +1,5 @@
 ---
+
 name: explorer
 description: Surveys one unit of a project (a repository, a module, or a few small ones) for /drillme:init, and writes what a newcomer must know about it to a survey file. Not for direct invocation.
 model: inherit
@@ -42,36 +43,45 @@ learner's intent. You write **one file**, the survey, and nothing else.
 
 ```markdown
 ---
+
 unit: <name>
 paths: [<paths>]
 commits: { <repo>: <short sha> }
 ---
 
 ## What it is
+
 Two to four sentences: what this unit is for and how it fits the project.
 
 ## Candidate entities
+
 - **<name>** (<lens>) — what it is and why a newcomer needs it.
   Where: `<repo>/<path>#<symbol>`, … Evidence: <what shows it>.
 
 ## Relations
+
 - <entity> → <entity>: <relation in words> (`<path>#<symbol>`)
 
 ## Flows
+
 - **<flow>** — the steps over time, each with where it happens.
 
 ## Vocabulary
+
 - **<term>** — its meaning here (`<where it is defined or used>`).
 
 ## How work is done
+
 Build, test, run, release, CI, conventions; with the files that say so.
 
 ## Signs of intent
+
 What the project says it is for and what matters: quotes with their file,
 decisions (ADRs, design docs), what the history shows (hot spots, removed
 features).
 
 ## What the code cannot tell
+
 - <question> — why it matters for a newcomer; what the evidence suggests
   (a suggested answer, marked as a guess).
 ```

@@ -5,6 +5,7 @@ import { courseDrift } from '../course/drift.js';
 import { splitFrontmatter, str, strList } from '../course/frontmatter.js';
 import { loadCourse } from '../course/load.js';
 import { checkCourse, type Finding } from './check.js';
+import { dropOutcome } from './drop.js';
 import { ignorePrivate } from './ignore.js';
 import { sizeProject } from './size.js';
 import {
@@ -44,6 +45,10 @@ Usage:
                                           anchors; and the learners' notes in drillme/inbox/.
   drillme course updated                  Record the repositories' commits now, and today as the
                                           course's update: the end of an update.
+  drillme course drop <outcome> [--dry-run]
+                                          Drop an outcome: its file, each lesson no other outcome
+                                          holds, its place in tracks, other outcomes and shared
+                                          lessons, its build approval. --dry-run says what would go.
   drillme course ignore                   Make git ignore drillme/.learner/ and drillme/.work/
                                           (.gitignore in team mode, .git/info/exclude in solo).
 
@@ -81,6 +86,7 @@ interface Options {
   by?: string;
   outcome?: string;
   json?: boolean;
+  'dry-run'?: boolean;
 }
 
 const out = (line = '') => console.log(line);
@@ -227,6 +233,7 @@ export async function courseCommand(argv: string[]): Promise<number> {
         by: { type: 'string' },
         outcome: { type: 'string' },
         json: { type: 'boolean' },
+        'dry-run': { type: 'boolean' },
       },
     }) as { values: Options; positionals: string[] };
   } catch (error) {
@@ -237,7 +244,16 @@ export async function courseCommand(argv: string[]): Promise<number> {
   const [command, ...rest] = positionals;
   const root = resolve(values.dir ?? '.');
   const hasState = await exists(statePath(root));
-  const needsState = ['status', 'stage', 'building', 'check', 'ignore', 'changes', 'updated'];
+  const needsState = [
+    'status',
+    'stage',
+    'building',
+    'check',
+    'ignore',
+    'changes',
+    'updated',
+    'drop',
+  ];
   if (command !== undefined && needsState.includes(command) && !hasState) {
     console.error(
       'No course here: there is no drillme/state.json. Run `drillme course start` first.',
@@ -360,6 +376,33 @@ export async function courseCommand(argv: string[]): Promise<number> {
       );
       if (drift.entities.length === 0 && drift.unmapped.length === 0 && inbox.length === 0) {
         out('\nNothing to update: no anchored code moved, no new files, no notes.');
+      }
+      return 0;
+    }
+    case 'drop': {
+      const [outcome] = rest;
+      if (outcome === undefined) {
+        console.error('Usage: drillme course drop <outcome> [--dry-run]');
+        return 2;
+      }
+      let result: Awaited<ReturnType<typeof dropOutcome>>;
+      try {
+        result = await dropOutcome(root, outcome, values['dry-run'] !== true);
+      } catch (error) {
+        console.error((error as Error).message);
+        return 1;
+      }
+      if (values.json) {
+        out(JSON.stringify(result, null, 2));
+        return 0;
+      }
+      const verb = values['dry-run'] === true ? 'Would' : 'Did';
+      out(`${verb} remove: ${result.removed.join(', ')}`);
+      if (result.edited.length > 0) out(`${verb} edit: ${result.edited.join(', ')}`);
+      if (result.shared.length > 0) {
+        out(
+          `Kept, another outcome holds them: ${result.shared.join(', ')}: read them again for what only served ${outcome}.`,
+        );
       }
       return 0;
     }

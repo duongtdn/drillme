@@ -1,4 +1,5 @@
 ---
+
 name: update
 description: Bring this project's drillme course up to date with the code that moved since it was built, and fold in the notes learners sent (drillme/inbox/) - map, then plan, then lessons, reviewing only what changed.
 disable-model-invocation: true
@@ -47,13 +48,13 @@ build (`git diff <commit> -- <path>`, the commit from `course changes`)
 and the entity's file, and class the change against what the entity
 claims:
 
-| Class | What it means | What you do |
-|---|---|---|
-| no impact | the claims still hold | nothing |
-| anchor moved | the symbol was renamed or moved; deleted file | fix the anchor (`map.md`) |
-| a code claim wrong | what the entity says the code does is no longer true | rewrite the claim from the code |
-| an intent claim possibly wrong | why it is so, or what is meant, may no longer hold | team: ask the maintainer; solo: infer it again (below) |
-| a new concept | the change adds something a learner must navigate | propose an entity (or a relation), maybe an outcome |
+| Class                          | What it means                                        | What you do                                            |
+| ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------ |
+| no impact                      | the claims still hold                                | nothing                                                |
+| anchor moved                   | the symbol was renamed or moved; deleted file        | fix the anchor (`map.md`)                              |
+| a code claim wrong             | what the entity says the code does is no longer true | rewrite the claim from the code                        |
+| an intent claim possibly wrong | why it is so, or what is meant, may no longer hold   | team: ask the maintainer; solo: infer it again (below) |
+| a new concept                  | the change adds something a learner must navigate    | propose an entity (or a relation), maybe an outcome    |
 
 The files added that no entity anchors are read the same way: most are
 part of an entity already (add an anchor, or nothing); a new module is a
@@ -75,6 +76,7 @@ claims. Then `course stage map approved` (solo: `--by verifier`).
 ## 3. The plan
 
 The plan changes when:
+
 - a new concept is worth an outcome, or changes what an outcome needs
   (its evidence, its activities);
 - a learner's note in the inbox is a **misconception**: add it to its

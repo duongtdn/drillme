@@ -4,7 +4,7 @@ import { Arrow } from '../icons';
 import { lessonPath, navigate } from '../router';
 import { currentTrack, lessonsOf, useApp } from '../state';
 
-/** First open, team: the course, its repositories, and one card per track. */
+/** First open: the course, its repositories, and one card per track. */
 export function Welcome() {
   const app = useApp();
   const { course } = app;
@@ -165,8 +165,58 @@ export function Welcome() {
               </span>
             )}
           </div>
+          {course.mode === 'solo' && <AnotherGoal />}
         </>
       )}
     </main>
+  );
+}
+
+/**
+ * Solo: a learner with another reason to learn gets a new track from
+ * `/drillme:plan`, run in their agent: this card writes the command.
+ */
+function AnotherGoal() {
+  const [goal, setGoal] = useState('');
+  const [copied, setCopied] = useState(false);
+  const text = goal.trim().replace(/"/g, "'");
+  const command = `/drillme:plan "${text || 'what you want to be able to do'}"`;
+  return (
+    <section class="another-goal">
+      <h3>Learning for another reason?</h3>
+      <p class="muted">
+        Say what you want to be able to do. Your agent adds a track for it and writes its lessons;
+        your track and what you read stay.
+      </p>
+      <input
+        class="input"
+        type="text"
+        value={goal}
+        placeholder="e.g. review pull requests on the report script"
+        aria-label="What you want to be able to do"
+        onInput={(event) => {
+          setGoal((event.target as HTMLInputElement).value);
+          setCopied(false);
+        }}
+      />
+      <div class="command">
+        <code>{command}</code>
+        <button
+          type="button"
+          class="btn"
+          disabled={text === ''}
+          onClick={async () => {
+            await navigator.clipboard.writeText(command);
+            setCopied(true);
+          }}
+        >
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <p class="muted" style={{ fontSize: '13px', margin: 0 }}>
+        Run it in Claude Code, in this project's folder. The new track shows here once it is
+        planned.
+      </p>
+    </section>
   );
 }

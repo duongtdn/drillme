@@ -28,6 +28,7 @@ first track's order. One outcome's lessons at a time.
 
 ```markdown
 ---
+
 id: lesson.where-events-go
 title: Where does an event go?
 outcomes: [outcome.trace-event]
@@ -51,7 +52,7 @@ The server's only entry point: it checks the name and nothing else.
 ```
 
 - **Write for a developer new to this code**, not new to programming:
-  concrete, one idea per paragraph, the *why* along with the *what*.
+  concrete, one idea per paragraph, the _why_ along with the _what_.
   - Short sentences that still carry the whole point.
   - Everyday words; a term of the project is explained the first time it
     appears, or named with `:ref` to its map entity.
@@ -158,7 +159,7 @@ The server's only entry point: it checks the name and nothing else.
 ## The server
 
 Start it once, when the first lesson is ready, in the background
-*(Claude Code: a background shell)*:
+_(Claude Code: a background shell)_:
 
 ```
 "${CLAUDE_PLUGIN_ROOT}/scripts/drillme" serve --port 0
@@ -181,4 +182,3 @@ outcome: replace the note and the prose written in its place with the form
 form's steps, choices and reveal), run `course check`, then review the
 outcome's lessons as in the build (team: the gate on the page; solo: the
 verifier), and `course stage build approved --outcome <id>` again.
-

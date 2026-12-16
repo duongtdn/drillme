@@ -26,6 +26,13 @@ versions follow semver and stay `0.x` until 1.0.
   names what was edited by hand), `building`, `size` (the survey split into
   units of comparable weight), `check` (anchors, references, diagrams and
   code tours of every lesson) and `ignore`.
+- Plan. `/drillme:plan` changes what the course teaches: with a goal it
+  adds a track (in solo mode a track is never replaced); without one it
+  asks what changed, to add, drop, reorder or reshape outcomes, and writes
+  the lessons that change asks for, reviewing only what changed. When the
+  code moved since the build, it brings the course up to date first. The
+  solo welcome page writes the command for another goal. `drillme course
+  drop <outcome>` drops an outcome with the lessons only it holds.
 - Update. `/drillme:update` brings a course up to date with the code
   that moved since it was built, and folds in learners' notes from the
   inbox: map, then plan, then lessons, reviewing only what changed. A

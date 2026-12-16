@@ -1,4 +1,5 @@
 ---
+
 name: serve
 description: Start the local web server of this project's drillme course and give its URL.
 argument-hint: "[--port <n>]"
@@ -11,8 +12,8 @@ Arguments: `$ARGUMENTS`
 
 1. If `drillme/state.json` is missing in the session's folder, say there
    is no course here yet and that `/drillme:init` builds one; stop.
-2. Start the server in the background *(Claude Code: a background
-   shell)*, from the session's folder:
+2. Start the server in the background _(Claude Code: a background
+   shell)_, from the session's folder:
 
    ```
    "${CLAUDE_PLUGIN_ROOT}/scripts/drillme" serve $ARGUMENTS

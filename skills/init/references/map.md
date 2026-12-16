@@ -15,9 +15,9 @@ when a learner asks. One Markdown file per entity, in
    keep together what belongs together (a folder of spikes, a package and
    its tests), split what is two subjects. Units already surveyed have a
    file in `drillme/.work/survey/`: skip them (a resumed run).
-3. Start one **explorer** per unit, all at once *(Claude Code: the
+3. Start one **explorer** per unit, all at once _(Claude Code: the
    `explorer` subagent, every call in one message so they run in
-   parallel)*. Give each: the unit's name and paths, the project's
+   parallel)_. Give each: the unit's name and paths, the project's
    repositories, the survey file to write (`drillme/.work/survey/<unit
    name as a slug>.md`), and in solo mode the learner's intent.
 4. Read every survey. A survey that is missing or thin: survey that unit
@@ -25,8 +25,8 @@ when a learner asks. One Markdown file per entity, in
 
 ## 2. The taxonomy
 
-Choose the **kinds** of entity this project has, answering: *what must a
-newcomer navigate and reason about to work here?* There is no fixed list.
+Choose the **kinds** of entity this project has, answering: _what must a
+newcomer navigate and reason about to work here?_ There is no fixed list.
 Lenses against blind spots (never a schema): **structure** (what the parts
 are), **behaviour** (what happens over time: flows, lifecycles, jobs),
 **vocabulary** (the project's words), **how work is done** (build, test,
@@ -71,7 +71,7 @@ which parts are owned by whom, what a newcomer usually gets wrong.
 - **Solo:** infer the answers from public evidence (README, CONTRIBUTING,
   docs, ADRs, tests, history and churn, issue and PR titles if the
   project's host is reachable) and record each in `plan/intent.md` with
-  its evidence and the word *inferred*. Ask the learner nothing here.
+  its evidence and the word _inferred_. Ask the learner nothing here.
 
 ## 4. The entities
 
