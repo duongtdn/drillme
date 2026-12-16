@@ -5,6 +5,7 @@ import { Changed, Info, Offline, Warn } from '../icons';
 import { lessonPath, onLink } from '../router';
 import { currentTrack, lessonState, lessonsOf, useApp } from '../state';
 import { Prose } from './Ask';
+import { DialogueCard, FindInCode } from './agentForms';
 import { Code, CodeTour, Diagram, Heading, Unsupported } from './blocks';
 import { Check, Stepper } from './forms';
 import { Sidebar } from './Sidebar';
@@ -275,6 +276,10 @@ export function LessonPage({ id }: { id: string }) {
                   case 'predict':
                   case 'self-check':
                     return <Check key={block.id} lesson={id} block={block} qna={shown.qna} />;
+                  case 'find-in-code':
+                    return <FindInCode key={block.id} lesson={id} block={block} />;
+                  case 'dialogue':
+                    return <DialogueCard key={block.id} lesson={id} block={block} />;
                   default:
                     return <Unsupported key={block.id} block={block} />;
                 }

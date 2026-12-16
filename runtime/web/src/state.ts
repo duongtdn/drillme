@@ -3,6 +3,7 @@ import { useContext } from 'preact/hooks';
 import type {
   AskThread,
   CourseView,
+  DialogueView,
   LessonMeta,
   ProgressView,
   StatusView,
@@ -16,6 +17,8 @@ export interface AppState {
   /** Whether the server answers: the page reads on without it. */
   online: boolean;
   threads: Map<string, AskThread>;
+  /** The dialogues opened, by outcome. */
+  dialogues: Map<string, DialogueView>;
   /** What the agent is reading now, by thread. */
   reading: Map<string, string>;
   /** Bumped when the course folder changes, so open lessons read again. */
@@ -23,6 +26,7 @@ export interface AppState {
   setProgress(progress: ProgressView): void;
   setStatus(status: StatusView): void;
   putThread(thread: AskThread): void;
+  putDialogue(dialogue: DialogueView): void;
 }
 
 export const AppContext = createContext<AppState | undefined>(undefined);

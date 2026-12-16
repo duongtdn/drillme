@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import type { AskThread, LessonProgress, ProgressView } from '../shared/types.js';
+import type { AskThread, DialogueView, LessonProgress, ProgressView } from '../shared/types.js';
 
 /**
  * The learner's own files, in `drillme/.learner/`: never shared, kept on
@@ -78,5 +78,17 @@ export class LearnerStore {
 
   saveThread(thread: AskThread): Promise<void> {
     return this.#write(this.#threadFile(thread.id), thread);
+  }
+
+  #dialogueFile(outcome: string): string {
+    return this.#threadFile(`dialogue-${outcome.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`);
+  }
+
+  dialogue(outcome: string): Promise<DialogueView | undefined> {
+    return this.#read<DialogueView>(this.#dialogueFile(outcome));
+  }
+
+  saveDialogue(dialogue: DialogueView): Promise<void> {
+    return this.#write(this.#dialogueFile(dialogue.id), dialogue);
   }
 }

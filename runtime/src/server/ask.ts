@@ -37,6 +37,7 @@ export function firstPrompt(
   args: AskArgs,
   paragraph: string,
   refs: string[],
+  kind: 'ask' | 'find' = 'ask',
 ): string {
   const lesson = course.lessons.get(args.lesson);
   const repos = course.state.repos.map((repo) => `- ${repo.name}: ${repo.path}`).join('\n');
@@ -44,6 +45,26 @@ export function firstPrompt(
     .map((id) => `- ${course.outcomes.get(id)?.title ?? id} (${id})`)
     .join('\n');
   const named = [...new Set([...refs, ...(lesson?.refs ?? [])])];
+  if (kind === 'find') {
+    return [
+      'Use the skill `find-in-code` of the plugin drillme-runtime to judge where a learner of this project looked for something in its code. Read only; change nothing.',
+      '',
+      `Thread: ${args.thread}`,
+      '',
+      'Repositories (name: folder, from here):',
+      repos,
+      '',
+      `Lesson: ${lesson?.title ?? args.lesson} (${args.lesson}, drillme/${lesson?.file ?? ''})`,
+      '',
+      'The task, and the place it asks for (never tell the learner the place):',
+      quote(paragraph),
+      '',
+      'The place the learner gives:',
+      quote(args.question),
+      '',
+      'Give your verdict with the channel tool `answer`, with this thread id and `verdict`, then end your turn.',
+    ].join('\n');
+  }
   return [
     'Use the skill `ask` of the plugin drillme-runtime to answer a learner of this project, from its real code. Read only; change nothing.',
     '',
@@ -69,7 +90,18 @@ export function firstPrompt(
     .join('\n');
 }
 
-export function followUpPrompt(thread: string, question: string): string {
+export function followUpPrompt(
+  thread: string,
+  question: string,
+  kind: 'ask' | 'find' = 'ask',
+): string {
+  if (kind === 'find') {
+    return [
+      `Thread ${thread}: the learner gives another place.`,
+      quote(question),
+      'Judge it as the `find-in-code` skill says, then give your verdict with the channel tool `answer`, with this thread id and `verdict`, and end your turn.',
+    ].join('\n');
+  }
   return [
     `Thread ${thread}: a follow-up question from the learner.`,
     quote(question),
@@ -95,6 +127,11 @@ export class AskService {
   readonly #deps: AskDeps;
   readonly #threads = new Map<string, StoredThread>();
   readonly #following = new Map<string, () => void>();
+  /**
+   * The threads whose last question the agent took: only then does its
+   * session's going idle end the turn that answers it, not the turn before.
+   */
+  readonly #delivered = new Set<string>();
 
   constructor(deps: AskDeps) {
     this.#deps = deps;
@@ -111,7 +148,7 @@ export class AskService {
         const course = this.#deps.course();
         const thread = this.#threads.get(args.thread);
         const paragraph = thread?.paragraph ?? '';
-        return firstPrompt(course, args, paragraph, thread?.refs ?? []);
+        return firstPrompt(course, args, paragraph, thread?.refs ?? [], thread?.kind);
       },
       driver: claudeCode.job({
         permissionMode: 'dontAsk',
@@ -173,6 +210,8 @@ export class AskService {
     /** The paragraph's text and the map entities it names, for the first prompt. */
     paragraph: string;
     refs: string[];
+    /** `find`: the learner gives a place for a find-in-code task. */
+    kind?: 'ask' | 'find';
   }): Promise<AskThread> {
     const cockpit = this.#cockpit;
     if (cockpit === undefined) throw new Error('The cockpit is not started.');
@@ -192,8 +231,13 @@ export class AskService {
       delete thread.failure;
       await this.#save(thread);
       this.#follow(thread.id);
+      this.#delivered.delete(thread.id);
       try {
-        await cockpit.send(keyOf(thread.id), followUpPrompt(thread.id, input.question));
+        // The agent gives its answer just before its turn ends: wait for the turn's end.
+        await whenFree(() =>
+          cockpit.send(keyOf(thread.id), followUpPrompt(thread.id, input.question, thread.kind)),
+        );
+        this.#delivered.add(thread.id);
       } catch (error) {
         if (isCockpitError(error, 'unknown-key')) {
           // The cockpit forgot this thread (its state folder was cleared): start it again.
@@ -219,6 +263,7 @@ export class AskService {
       paragraph: input.paragraph,
       refs: input.refs,
     };
+    if (input.kind === 'find') thread.kind = 'find';
     await this.#save(thread);
     this.#follow(id);
     await this.#start(cockpit, thread, input.question);
@@ -230,6 +275,7 @@ export class AskService {
     thread: AskThread,
     question: string,
   ): Promise<void> {
+    this.#delivered.delete(thread.id);
     try {
       await cockpit.run('ask', {
         thread: thread.id,
@@ -237,6 +283,7 @@ export class AskService {
         block: thread.block,
         question,
       });
+      this.#delivered.add(thread.id);
     } catch (error) {
       await this.#fail(thread, error);
     }
@@ -275,6 +322,7 @@ export class AskService {
         if (cite.line !== undefined) c.line = cite.line;
         return c;
       }),
+      ...(input.verdict === undefined ? {} : { verdict: input.verdict }),
       at: new Date().toISOString(),
     });
     thread.state = 'answered';
@@ -309,6 +357,8 @@ export class AskService {
         await this.#cockpit?.end(session.key).catch(() => undefined);
       }
     } else if (session.state === 'idle') {
+      // The turn before the last question ended: the answer's turn is still to come.
+      if (!this.#delivered.has(id)) return;
       // The turn ended with no `answer`: give what the agent said, if anything.
       if (session.error !== undefined) {
         await this.#fail(thread, new AskRefused('turn-failed', session.error.message));
@@ -338,6 +388,21 @@ export function readingSummary(summary: string, root: string): string | undefine
   const text = summary.trim().replaceAll(`${root}/`, '');
   if (text === '' || /^[\w-]+:[\w-]+$/.test(text)) return undefined;
   return text;
+}
+
+/**
+ * Runs an action on a session, again while the session is still finishing a
+ * turn (`wrong-state`), for up to half a minute.
+ */
+export async function whenFree<T>(act: () => Promise<T>, tries = 30): Promise<T> {
+  for (let tried = 1; ; tried++) {
+    try {
+      return await act();
+    } catch (error) {
+      if (!isCockpitError(error, 'wrong-state') || tried >= tries) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
 }
 
 export class AskRefused extends Error {

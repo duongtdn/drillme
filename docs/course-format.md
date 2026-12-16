@@ -195,8 +195,20 @@ Nothing is saved.
   `{kind=match}`: `- left :: right`, the right pairs. The page shuffles
   orders and pairs. Nothing is scored; "Ask about my answer" opens Ask with
   the learner's answer.
-- Other directives (`find-in-code`, `dialogue`) are activities of later
-  versions; this runtime shows a notice in their place.
+- `:::find-in-code[task]{answer=entity#name}` asks the learner to find a
+  place in the code with their own tools. They give it in one box (a path,
+  completed from the repositories' files, `path:line`, `path#symbol`, or a
+  pasted line); the agent says what that place does, whether it is the
+  one, and when not, gives a hint. "Show me" reveals `answer` as live code,
+  with the directive's content.
+- `:::dialogue[title]{outcome=id}` opens the outcome's dialogue, on a page
+  of its own: the agent asks, the learner answers, guided by the outcome's
+  `## Evidence` (its understanding target), until the learner ends it or
+  every point is clear; a wrap-up says what is clear and what is worth a
+  second look. Not graded. Kept on the learner's machine
+  (`.learner/conversations/`); left halfway, it goes on where it stopped.
+  The content is a short introduction.
+- Any other directive shows a notice in its place.
 
 ## QnA
 

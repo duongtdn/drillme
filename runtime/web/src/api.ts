@@ -2,6 +2,7 @@ import { cockpitHeaders } from '@duongtdn/agent-cockpit/client';
 import type {
   AskThread,
   CourseView,
+  DialogueView,
   LessonView,
   ProgressView,
   SearchEntry,
@@ -48,6 +49,13 @@ export const api = {
   search: () => call<SearchEntry[]>('/api/search'),
   ask: (input: { thread?: string; lesson: string; block: string; question: string }) =>
     call<AskThread>('/api/ask', input),
+  files: () => call<string[]>('/api/files'),
+  dialogue: (outcome: string) =>
+    call<DialogueView | null>(`/api/dialogues/${encodeURIComponent(outcome)}`),
+  startDialogue: (outcome: string, lesson: string, fresh: boolean) =>
+    call<DialogueView>(`/api/dialogues/${encodeURIComponent(outcome)}/start`, { lesson, fresh }),
+  replyDialogue: (outcome: string, reply: 'answer' | 'hint' | 'end', text: string) =>
+    call<DialogueView>(`/api/dialogues/${encodeURIComponent(outcome)}/reply`, { reply, text }),
 };
 
 /**

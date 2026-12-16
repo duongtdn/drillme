@@ -10,7 +10,15 @@ export interface Finding {
 }
 
 /** Directives the runtime draws; any other shows as a notice in its place. */
-export const DRAWN = new Set(['diagram', 'code-tour', 'stepper', 'predict', 'self-check']);
+export const DRAWN = new Set([
+  'diagram',
+  'code-tour',
+  'stepper',
+  'predict',
+  'self-check',
+  'find-in-code',
+  'dialogue',
+]);
 
 /** `<!-- planned: :::stepper{…}; … -->`: a form written as prose until the runtime drew it. */
 const PLANNED = /<!--\s*planned:\s*:{2,3}([\w-]+)/g;
@@ -142,7 +150,12 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
             }
           }
         });
-      } else if (block.kind === 'predict' || block.kind === 'self-check') {
+      } else if (
+        block.kind === 'predict' ||
+        block.kind === 'self-check' ||
+        block.kind === 'find-in-code' ||
+        block.kind === 'dialogue'
+      ) {
         if (block.problem !== undefined) {
           findings.push({
             level: 'error',

@@ -119,10 +119,37 @@ The server's only entry point: it checks the name and nothing else.
   A self-check without `kind` is a choice, like a predict. An order is
   written in the right order and a match with its right pairs: the page
   shuffles them.
-- **A form the runtime does not draw yet** (find-in-code, dialogue) is
-  written as prose that does the same job as well as text can, preceded by
-  a comment for a later build:
-  `<!-- planned: :::find-in-code{…}; written as prose until the runtime draws it -->`.
+- **A find-in-code** where the learner should learn to find their way:
+  a task "where does X happen?", the place in `answer` (never shown before
+  the learner tries; "Show me" reveals it), and after it what the place
+  shows. The learner searches with their own tools; the agent judges the
+  place they give and hints, never tells.
+
+  ```markdown
+  :::find-in-code[Where is an event's name checked?]{answer=unit.server#handle}
+  In :ref[the server]{to=unit.server}'s `handle`: it refuses an event with
+  no name, before the store sees it.
+  :::
+  ```
+
+- **A dialogue**, one per outcome, where its activities place it
+  (typically at the end of the outcome's last lesson): the page opens a
+  conversation in which the agent leads the learner, Socratically, through
+  the outcome's evidence (its points and misconceptions), and wraps up. The
+  outcome's `## Evidence` is its target: write it well. The content is a
+  short introduction.
+
+  ```markdown
+  :::dialogue[Talk it through]{outcome=outcome.trace-event}
+  You traced one event from the request to the count. Now say it in your
+  own words.
+  :::
+  ```
+
+- **A form the runtime does not draw** (`course check` warns) is written
+  as prose that does the same job as well as text can, preceded by a
+  comment for a later build:
+  `<!-- planned: :::name{…}; written as prose until the runtime draws it -->`.
 - The evidence guides the text: state the understanding target's points,
   and meet each misconception head on or with a question that leads the
   reader to see it.

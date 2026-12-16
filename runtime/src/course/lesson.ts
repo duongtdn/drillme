@@ -12,6 +12,8 @@ import type {
   Block,
   CheckBlock,
   CodeTourBlock,
+  DialogueBlock,
+  FindBlock,
   LessonView,
   QnaView,
   StepperBlock,
@@ -262,6 +264,78 @@ function check(node: Directive, id: string): CheckBlock {
   return block;
 }
 
+/** The title of a container directive, as inline HTML, and the rest of its content. */
+function titled(
+  node: Directive,
+  refs: string[],
+): { titleHtml: string; title: string; rest: RootContent[] } {
+  const children = 'children' in node ? (node.children as RootContent[]) : [];
+  const first = children[0];
+  const labelled = first?.type === 'paragraph' && first.data?.directiveLabel === true;
+  return {
+    titleHtml: labelled ? inline([{ ...first, data: {} }], refs) : '',
+    title: labelled ? textOf(first) : '',
+    rest: labelled ? children.slice(1) : children,
+  };
+}
+
+/** "Find where X happens": the place it asks for, shown only on "Show me", and what to reveal. */
+async function findInCode(course: Course, node: Directive, id: string): Promise<FindBlock> {
+  const refs: string[] = [];
+  const { titleHtml, title, rest } = titled(node, refs);
+  const reveal = render(rest);
+  refs.push(...reveal.refs);
+  const block: FindBlock = {
+    kind: 'find-in-code',
+    id,
+    titleHtml,
+    revealHtml: reveal.html,
+    text: '',
+    refs: [],
+  };
+  const where = node.attributes?.answer;
+  if (!where) {
+    block.problem = 'It names no place to find: add `{answer=entity#name}`.';
+  } else {
+    block.answer = await stopOf(course, where, []);
+    if (block.answer.problem !== undefined) block.problem = block.answer.problem;
+  }
+  const answer = block.answer;
+  const lines = [`The task: ${title}`];
+  if (answer !== undefined && answer.problem === undefined) {
+    const count = answer.html.split('\n').length;
+    lines.push(
+      `The place it asks for: ${answer.repo}/${answer.path}, lines ${answer.startLine}-${answer.startLine + count - 1} (${where}).`,
+    );
+  }
+  const shown = textOf({ type: 'root', children: rest });
+  if (shown !== '') lines.push(`What the lesson reveals once found: ${shown}`);
+  block.text = lines.join('\n');
+  block.refs = [...new Set(refs)];
+  return block;
+}
+
+/** The way into an outcome's dialogue: its title and an introduction. */
+function dialogue(course: Course, node: Directive, id: string): DialogueBlock {
+  const { title, rest } = titled(node, []);
+  const outcome = node.attributes?.outcome ?? '';
+  const known = course.outcomes.get(outcome);
+  const block: DialogueBlock = {
+    kind: 'dialogue',
+    id,
+    outcome,
+    outcomeTitle: known?.title ?? outcome,
+    title: title || 'Talk it through',
+    introHtml: render(rest).html,
+  };
+  if (known === undefined)
+    block.problem = `No outcome ${outcome || '(none)'}: add \`{outcome=…}\`.`;
+  else if (known.evidence === '') {
+    block.problem = `The outcome ${outcome} has no \`## Evidence\`: the dialogue has no target.`;
+  }
+  return block;
+}
+
 /** Markdown from the agent or a QnA file, as safe HTML. */
 export function renderMarkdown(markdown: string): string {
   return render(parser.parse(markdown).children).html;
@@ -325,6 +399,10 @@ export async function renderLesson(course: Course, lesson: Lesson): Promise<Less
           blocks.push(await stepper(course, node, nextId()));
         } else if (node.name === 'predict' || node.name === 'self-check') {
           blocks.push(check(node, nextId()));
+        } else if (node.name === 'find-in-code') {
+          blocks.push(await findInCode(course, node, nextId()));
+        } else if (node.name === 'dialogue') {
+          blocks.push(dialogue(course, node, nextId()));
         } else {
           blocks.push({ kind: 'unsupported', id: nextId(), name: node.name });
         }

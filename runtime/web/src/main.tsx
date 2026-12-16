@@ -7,8 +7,15 @@ import '@fontsource/jetbrains-mono/500.css';
 import './styles.css';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import type { AskThread, CourseView, ProgressView, StatusView } from '../../src/shared/types';
+import type {
+  AskThread,
+  CourseView,
+  DialogueView,
+  ProgressView,
+  StatusView,
+} from '../../src/shared/types';
 import { ApiError, api, followEvents } from './api';
+import { DialoguePage } from './components/DialoguePage';
 import { Header } from './components/Header';
 import { LessonPage } from './components/LessonPage';
 import { Welcome } from './components/Welcome';
@@ -25,6 +32,7 @@ function App() {
   const [online, setOnline] = useState(true);
   const [threads, setThreads] = useState(new Map<string, AskThread>());
   const [reading, setReading] = useState(new Map<string, string>());
+  const [dialogues, setDialogues] = useState(new Map<string, DialogueView>());
   const [courseVersion, setCourseVersion] = useState(0);
 
   const load = useCallback(async () => {
@@ -48,12 +56,28 @@ function App() {
     }
   }, []);
 
+  const putDialogue = useCallback((dialogue: DialogueView) => {
+    setDialogues((old) => {
+      // An answer to a request can come after a newer event: keep the newest.
+      if ((old.get(dialogue.id)?.rev ?? -1) > dialogue.rev) return old;
+      return new Map(old).set(dialogue.id, dialogue);
+    });
+    if (dialogue.state !== 'thinking') {
+      setReading((old) => {
+        const next = new Map(old);
+        next.delete(`dialogue:${dialogue.id}`);
+        return next;
+      });
+    }
+  }, []);
+
   useEffect(() => {
     void load();
     return followEvents(
       (event) => {
         if (event.type === 'status') setStatus(event.status);
         else if (event.type === 'thread') putThread(event.thread);
+        else if (event.type === 'dialogue') putDialogue(event.dialogue);
         else if (event.type === 'reading') {
           setReading((old) => new Map(old).set(event.thread, event.summary));
         } else if (event.type === 'course-changed') {
@@ -71,7 +95,7 @@ function App() {
         if (up) void load();
       },
     );
-  }, [load, putThread]);
+  }, [load, putThread, putDialogue]);
 
   const state = useMemo<AppState | undefined>(
     () =>
@@ -83,14 +107,16 @@ function App() {
             status,
             online,
             threads,
+            dialogues,
             reading,
             courseVersion,
             setProgress: (progress) =>
               setLoaded((old) => (old === undefined ? old : { ...old, progress })),
             setStatus,
             putThread,
+            putDialogue,
           },
-    [loaded, status, online, threads, reading, courseVersion, putThread],
+    [loaded, status, online, threads, dialogues, reading, courseVersion, putThread, putDialogue],
   );
 
   useEffect(() => {
@@ -128,8 +154,14 @@ function App() {
 
   return (
     <AppContext.Provider value={state}>
-      <Header withCourse={route.page === 'lesson'} />
-      {route.page === 'lesson' ? <LessonPage id={route.id} /> : <Welcome />}
+      <Header withCourse={route.page !== 'home'} />
+      {route.page === 'lesson' ? (
+        <LessonPage id={route.id} />
+      ) : route.page === 'dialogue' ? (
+        <DialoguePage outcome={route.outcome} from={route.from} />
+      ) : (
+        <Welcome />
+      )}
     </AppContext.Provider>
   );
 }

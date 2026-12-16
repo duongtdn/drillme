@@ -26,6 +26,13 @@ versions follow semver and stay `0.x` until 1.0.
   names what was edited by hand), `building`, `size` (the survey split into
   units of comparable weight), `check` (anchors, references, diagrams and
   code tours of every lesson) and `ignore`.
+- Find-in-code and dialogue. A find-in-code asks where something happens:
+  the learner searches with their own tools and gives the place (paths
+  completed), the agent judges it and hints, "Show me" reveals it. A
+  dialogue per outcome: the agent leads the learner through the outcome's
+  evidence, one question at a time, with hints, "Threads so far" (not a
+  score) and a wrap-up; it stays on the machine and goes on where it
+  stopped.
 - Steppers, predicts and self-checks. A stepper animates a flow on the
   map's diagram: a token travels from step to step, with Play and each
   step's live code. A predict or a self-check (choice, order, match)

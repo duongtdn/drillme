@@ -43,7 +43,7 @@ describe('renderLesson', async () => {
     expect(tour.stops[0]?.html).toContain('--shiki-dark');
   });
 
-  it('marks a primitive this runtime does not draw yet', () => {
+  it('draws every form the lesson uses', () => {
     expect(view.blocks.some((b) => b.kind === 'unsupported')).toBe(false);
   });
 

@@ -44,6 +44,8 @@ export interface Outcome {
   depends: string[];
   refs: string[];
   lessons: string[];
+  /** Its `## Evidence` section: the understanding target, for the dialogue. */
+  evidence: string;
 }
 
 export interface Track {
@@ -106,6 +108,18 @@ export interface Course {
   qna: Qna[];
   /** What is wrong with the folder, in words for whoever maintains the course. */
   problems: string[];
+}
+
+/** The text of a `## Name` section, up to the next heading of its level. */
+export function sectionOf(body: string, name: string): string {
+  const lines = body.split('\n');
+  const start = lines.findIndex((line) => line.trim().toLowerCase() === `## ${name.toLowerCase()}`);
+  if (start < 0) return '';
+  const end = lines.findIndex((line, index) => index > start && /^##?\s/.test(line));
+  return lines
+    .slice(start + 1, end < 0 ? undefined : end)
+    .join('\n')
+    .trim();
 }
 
 export class CourseFormatTooNew extends Error {
@@ -325,6 +339,7 @@ export async function loadCourse(root: string): Promise<Course> {
       depends: strList(data.depends),
       refs: strList(data.refs),
       lessons: strList(data.lessons),
+      evidence: sectionOf(body, 'Evidence'),
     });
   }
 

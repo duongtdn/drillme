@@ -186,6 +186,31 @@ export interface CheckBlock {
   problem?: string;
 }
 
+/** "Find where X happens": the learner gives a place, the agent judges it. */
+export interface FindBlock {
+  kind: 'find-in-code';
+  id: string;
+  titleHtml: string;
+  /** The place: shown by "Show me", never sent before. */
+  answer?: TourStop;
+  revealHtml: string;
+  /** The task, the place and the reveal as text, for the agent. */
+  text: string;
+  refs: string[];
+  problem?: string;
+}
+
+/** The way into an outcome's dialogue, from a lesson. */
+export interface DialogueBlock {
+  kind: 'dialogue';
+  id: string;
+  outcome: string;
+  outcomeTitle: string;
+  title: string;
+  introHtml: string;
+  problem?: string;
+}
+
 export interface UnsupportedBlock {
   kind: 'unsupported';
   id: string;
@@ -200,6 +225,8 @@ export type Block =
   | CodeTourBlock
   | StepperBlock
   | CheckBlock
+  | FindBlock
+  | DialogueBlock
   | UnsupportedBlock;
 
 export interface LessonView {
@@ -246,11 +273,15 @@ export interface AskTurn {
   text: string;
   html?: string;
   read?: Citation[];
+  /** For a find-in-code answer: the agent's verdict on the place given. */
+  verdict?: 'right' | 'close' | 'wrong';
   at: string;
 }
 
 export interface AskThread {
   id: string;
+  /** `find`: the thread of a find-in-code task; else a question. */
+  kind?: 'ask' | 'find';
   lesson: string;
   block: string;
   turns: AskTurn[];
@@ -263,7 +294,40 @@ export type ServerEvent =
   | { type: 'course-changed' }
   | { type: 'status'; status: StatusView }
   | { type: 'thread'; thread: AskThread }
+  | { type: 'dialogue'; dialogue: DialogueView }
   | { type: 'reading'; thread: string; summary: string };
+
+export interface DialogueTurn {
+  role: 'learner' | 'agent';
+  text: string;
+  html?: string;
+  read?: Citation[];
+  /** The learner's kind of reply: an answer, asking for a hint, or ending here. */
+  reply?: 'answer' | 'hint' | 'end';
+  at: string;
+}
+
+/** A point of the outcome's understanding target, as the dialogue reached it. Not a score. */
+export interface DialogueThread {
+  point: string;
+  state: 'touched' | 'clear';
+}
+
+/** An outcome's dialogue, kept on the learner's machine. */
+export interface DialogueView {
+  /** The outcome's id. */
+  id: string;
+  /** The lesson it was started from. */
+  lesson: string;
+  /** Grows with every change, so that the page keeps the newest it was given. */
+  rev: number;
+  turns: DialogueTurn[];
+  threads: DialogueThread[];
+  /** `thinking`: the agent's turn; `waiting`: the learner's; `ended`: wrapped up. */
+  state: 'thinking' | 'waiting' | 'ended' | 'failed';
+  wrapUp?: { html: string; clear: string[]; secondLook: string[] };
+  failure?: string;
+}
 
 export interface SearchEntry {
   kind: 'lesson' | 'qna';

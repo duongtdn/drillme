@@ -49,5 +49,12 @@ A restart loses every event: :ref[the store]{to=unit.store} lives in memory.
 3. The store appends it.
 :::
 
-<!-- planned: :::find-in-code{q=where-saved}; written as prose until the runtime draws it -->
-Where would you add a check on the name's length? The server's `handle` is the place.
+:::find-in-code[Where is an event's name checked?]{answer=unit.server#handle}
+In :ref[the server]{to=unit.server}'s `handle`: it refuses an event with no
+name, before the store sees it. A check on the name's length goes there too.
+:::
+
+:::dialogue[Talk it through]{outcome=outcome.trace-event}
+You traced one event from the request to the count. Now say it in your own
+words.
+:::

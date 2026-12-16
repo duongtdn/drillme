@@ -122,7 +122,10 @@ its activities and **the reason for each form**:
 - diagram {around=unit.store depth=2}: who talks to whom — structure, not time.
 - code tour: unit.server#handle, unit.store#add — the real code is short.
 - stepper {flow=flow.record-event}: the request step by step — it happens
-  over time. Built as prose until the runtime draws steppers.
+  over time.
+- find-in-code {answer=unit.server#handle}: where the name is checked — the
+  learner finds their way.
+- dialogue: talk the outcome through — the last lesson of the outcome.
 ```
 
 and list the lesson ids in the outcome's `lessons` frontmatter.
@@ -135,8 +138,10 @@ code. A lesson is 5 to 15 minutes; one outcome may take one to three.
 
 **What the runtime draws today:** prose (every paragraph can be asked
 about), diagram, code tour, stepper, predict, self-check (choice, order,
-match). Not yet: find-in-code, dialogue. Plan the right form anyway: a form not drawn
-yet is written as prose in the lesson, with a note for a later build to
-replace it (see `build.md`).
+match), find-in-code, and a dialogue per outcome (the agent leads it on the
+outcome's evidence: plan one where talking it through helps, typically at
+the end of the outcome's last lesson). A form the runtime does not draw is
+written as prose in the lesson, with a note for a later build to replace it
+(see `build.md`).
 
 Then the gate.

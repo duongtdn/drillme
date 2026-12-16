@@ -1143,3 +1143,208 @@ h3.block-heading {
 .check .ask-panel {
   margin: 14px 0 0;
 }
+
+/* Find in the code. */
+.find .turn-learner,
+.find .turn-agent {
+  margin-bottom: 10px;
+}
+.find .turn-learner {
+  margin-left: auto;
+  width: fit-content;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.find-how {
+  margin: -6px 0 14px;
+  font-size: 14px;
+}
+.verdict-right .turn-meta {
+  color: var(--ok);
+  font-weight: 600;
+}
+.verdict-close .turn-meta,
+.verdict-wrong .turn-meta {
+  color: var(--warn);
+  font-weight: 600;
+}
+.find-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.find-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--text);
+  font: 13px var(--mono);
+}
+.find-input:focus {
+  outline: 2px solid var(--mint-line);
+  outline-offset: 1px;
+}
+
+/* The way into a dialogue. */
+.talk-about {
+  margin: -8px 0 10px;
+  font-size: 14px;
+}
+.talk-how {
+  font-size: 14px;
+}
+.talk a.btn {
+  text-decoration: none;
+}
+.talk-so-far {
+  margin-left: 10px;
+  font-size: 13px;
+}
+
+/* The dialogue page. */
+.dialogue-layout {
+  justify-content: center;
+}
+.dialogue-main {
+  flex: 1 1 560px;
+  max-width: 820px;
+  padding-bottom: 24px;
+}
+.back-link {
+  font-size: 14px;
+  color: var(--mint-text);
+  text-decoration: none;
+}
+.dialogue-intro .btn {
+  margin-top: 8px;
+}
+.dialogue-turns {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 20px 0 24px;
+}
+.dialogue-agent {
+  max-width: 100%;
+  font-size: 15px;
+}
+.dialogue-turns .turn-learner {
+  font-size: 15px;
+}
+.answer-box {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  margin: 0 -14px;
+  border: 1px solid var(--border);
+  border-radius: 12px 12px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -6px 18px rgb(0 0 0 / 6%);
+}
+.answer-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.answer-box textarea {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--text);
+  font: 15px var(--font);
+  resize: none;
+}
+.answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.new-turn {
+  position: sticky;
+  bottom: 150px;
+  display: block;
+  margin: 0 auto 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
+}
+.wrap-up {
+  margin: 8px 0 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--mint-line);
+  border-radius: var(--radius);
+  background: var(--mint-soft);
+}
+.wrap-up h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.wrap-up h3 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+.wrap-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.dialogue-side {
+  flex: 0 1 280px;
+  position: sticky;
+  top: 65px;
+  padding: 28px 24px;
+  max-height: calc(100vh - 65px);
+  overflow-y: auto;
+}
+.dialogue-side h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dialogue-side h2 + .side-note {
+  margin-bottom: 10px;
+}
+.side-note {
+  font-size: 12px;
+}
+.threads,
+.files {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  font-size: 14px;
+}
+.threads li {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0;
+}
+.thread-mark {
+  width: 14px;
+  color: var(--muted);
+}
+.thread-clear .thread-mark {
+  color: var(--ok);
+  font-weight: 700;
+}
+.files li {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+.files code {
+  font-size: 12px;
+}
+.start-over {
+  margin-bottom: 14px;
+}

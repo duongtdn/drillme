@@ -16,12 +16,15 @@ import { LearnerStore } from '../learner/store.js';
 import type {
   AgentState,
   CheckBlock,
+  FindBlock,
   ProseBlock,
   ServerEvent,
   StatusView,
 } from '../shared/types.js';
 import { AskRefused, AskService, MOST_QUESTION } from './ask.js';
 import { channel } from './channel.js';
+import { DialogueService } from './dialogue.js';
+import { repoFiles } from './files.js';
 
 /** The package's root: the nearest folder above this file with the package's `package.json`. */
 function findPackageRoot(): string {
@@ -99,11 +102,18 @@ export async function serve(options: ServeOptions): Promise<Served> {
     needsTrust: () => setAgent({ kind: 'needs-trust', agent: options.agent.name, directory: root }),
   });
 
+  const dialogues = new DialogueService({
+    course: () => course,
+    store,
+    emit,
+    needsTrust: () => setAgent({ kind: 'needs-trust', agent: options.agent.name, directory: root }),
+  });
+
   const cockpit = await createCockpit({
     name: appName(root),
     directory: root,
     driver: claudeCode({ pluginDir: join(packageRoot, 'plugin') }),
-    jobs: [ask.job()],
+    jobs: [ask.job(), dialogues.job()],
     channel,
     terminal: 'off',
     maxSessions: 4,
@@ -111,6 +121,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
     ...(options.stateDirectory === undefined ? {} : { stateDirectory: options.stateDirectory }),
   });
   ask.attach(cockpit);
+  dialogues.attach(cockpit);
 
   const checkAgent = async () => {
     const found = cockpit.status();
@@ -246,21 +257,71 @@ export async function serve(options: ServeOptions): Promise<Served> {
     if (lesson === undefined) return reply.code(404).send({ error: 'no-lesson' });
     let paragraph = '';
     let refs: string[] = [];
+    let kind: 'ask' | 'find' = 'ask';
     if (body.data.thread === undefined) {
       const view = await renderLesson(course, lesson);
       const block = view.blocks.find(
-        (b): b is ProseBlock | CheckBlock =>
+        (b): b is ProseBlock | CheckBlock | FindBlock =>
           b.id === body.data.block &&
-          (b.kind === 'prose' || b.kind === 'predict' || b.kind === 'self-check'),
+          (b.kind === 'prose' ||
+            b.kind === 'predict' ||
+            b.kind === 'self-check' ||
+            b.kind === 'find-in-code'),
       );
       if (block === undefined) return reply.code(404).send({ error: 'no-block' });
       paragraph = block.text;
       refs = block.refs;
+      if (block.kind === 'find-in-code') kind = 'find';
     }
     try {
-      const input = { ...body.data, paragraph, refs };
+      const input = { ...body.data, paragraph, refs, kind };
       if (input.thread === undefined) delete input.thread;
       return await ask.ask(input as Parameters<AskService['ask']>[0]);
+    } catch (error) {
+      if (error instanceof AskRefused)
+        return reply.code(409).send({ error: error.code, message: error.message });
+      throw error;
+    }
+  });
+
+  app.get('/api/files', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    return repoFiles(course);
+  });
+
+  app.get<{ Params: { id: string } }>('/api/dialogues/:id', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    return (await dialogues.get(request.params.id)) ?? null;
+  });
+
+  const startBody = z.object({ lesson: z.string().min(1).max(200), fresh: z.boolean() });
+  app.post<{ Params: { id: string } }>('/api/dialogues/:id/start', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const body = startBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad-start' });
+    if (agent.kind !== 'ready') return reply.code(409).send({ error: agent.kind });
+    try {
+      return await dialogues.start({ outcome: request.params.id, ...body.data });
+    } catch (error) {
+      if (error instanceof AskRefused)
+        return reply.code(409).send({ error: error.code, message: error.message });
+      throw error;
+    }
+  });
+
+  const replyBody = z.object({
+    reply: z.enum(['answer', 'hint', 'end']),
+    text: z.string().trim().max(MOST_QUESTION),
+  });
+  app.post<{ Params: { id: string } }>('/api/dialogues/:id/reply', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const body = replyBody.safeParse(request.body);
+    if (!body.success || (body.data.reply === 'answer' && body.data.text === '')) {
+      return reply.code(400).send({ error: 'bad-reply' });
+    }
+    if (agent.kind !== 'ready') return reply.code(409).send({ error: agent.kind });
+    try {
+      return await dialogues.reply({ outcome: request.params.id, ...body.data });
     } catch (error) {
       if (error instanceof AskRefused)
         return reply.code(409).send({ error: error.code, message: error.message });
