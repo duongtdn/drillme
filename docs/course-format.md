@@ -183,9 +183,20 @@ Nothing is saved.
 - `:::code-tour[title]` shows the real code, read when the page opens:
   each `::stop{anchor=entity#name}` and the note that follows it. A tour of
   one stop is `:::code-tour{anchor=entity#name}` with its note as content.
-- Other directives (`predict`, `stepper`, `self-check`, `find-in-code`,
-  `dialogue`) are activities of later versions; this runtime shows a
-  notice in their place.
+- `:::stepper[title]{flow=id}` animates a flow: each `::step{at=entity
+  anchor=entity#name}` and the words that follow it. The page draws the
+  steps' entities (and with `flow`, the flow's neighbours) as a diagram and
+  moves a token along the map's relations from step to step; `anchor`
+  shows the step's code, read live.
+- `:::predict[question]` and `:::self-check[question]` hold a list and,
+  after it, what to reveal once answered. A choice (the default): `- [x]`
+  marks a right choice, and a quote under a choice says what choosing it
+  shows. `{kind=order}`: an ordered list, in the right order.
+  `{kind=match}`: `- left :: right`, the right pairs. The page shuffles
+  orders and pairs. Nothing is scored; "Ask about my answer" opens Ask with
+  the learner's answer.
+- Other directives (`find-in-code`, `dialogue`) are activities of later
+  versions; this runtime shows a notice in their place.
 
 ## QnA
 

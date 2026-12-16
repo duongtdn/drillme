@@ -142,14 +142,46 @@ describe('size', () => {
 describe('check', () => {
   it('finds nothing wrong in the sample course but the lesson still to write', async () => {
     const findings = await checkCourse(await loadCourse(sampleProject()));
-    expect(findings.filter((f) => f.level !== 'note')).toEqual([
-      expect.objectContaining({ level: 'warning', message: expect.stringContaining(':::predict') }),
-    ]);
+    expect(findings.filter((f) => f.level !== 'note')).toEqual([]);
     expect(findings).toContainEqual(
       expect.objectContaining({
         level: 'note',
         where: 'outcome.add-metric',
         message: 'to write: lesson.reports',
+      }),
+    );
+  });
+
+  it('lists planned forms the runtime now draws, and a step with no relation', async () => {
+    const dir = sampleProject();
+    const file = join(dir, 'drillme/lessons/where-events-go.md');
+    writeFileSync(
+      file,
+      `${readFileSync(file, 'utf8')}
+<!-- planned: :::stepper{flow=flow.record-event}; written as prose until the runtime draws it -->
+
+:::stepper[Skipping the server]
+::step{at=flow.record-event}
+Start.
+::step{at=unit.store}
+Straight to the store.
+:::
+`,
+    );
+    const findings = await checkCourse(await loadCourse(dir));
+    expect(findings).toContainEqual(
+      expect.objectContaining({
+        level: 'note',
+        where: 'lessons/where-events-go.md',
+        message: expect.stringContaining('planned forms the runtime now draws: stepper'),
+      }),
+    );
+    expect(findings).toContainEqual(
+      expect.objectContaining({
+        level: 'warning',
+        message: expect.stringContaining(
+          'no relation in the map between flow.record-event and unit.store',
+        ),
       }),
     );
   });

@@ -70,10 +70,59 @@ The server's only entry point: it checks the name and nothing else.
   lacks: add the relation to the map.
 - **Intent** a person did not confirm (solo, or a team answer skipped) is
   marked: `:inferred[the claim]{from="README: …"}`.
-- **A form the runtime does not draw yet** (stepper, predict, self-check,
-  find-in-code, dialogue) is written as prose that does the same job as
-  well as text can, preceded by a comment for a later build:
-  `<!-- planned: :::stepper{flow=flow.record-event}; written as prose until the runtime draws it -->`.
+- **A stepper** for a flow over time (the activities say which): its steps
+  written like a code tour's stops, each at a map entity, with the code
+  when it helps. The page draws the entities as a diagram and moves a token
+  along the map's relations from step to step: consecutive steps should be
+  related in the map (`course check` warns otherwise: add the relation).
+
+  ```markdown
+  :::stepper[One event, step by step]{flow=flow.record-event}
+  ::step{at=flow.record-event}
+  A client sends `POST /events` with a name.
+  ::step{at=unit.server anchor=unit.server#handle}
+  The server checks the name, and nothing else.
+  ::step{at=unit.store anchor=unit.store#add}
+  The store appends the event. Nothing is saved.
+  :::
+  ```
+
+- **A predict** before the explanation, **a self-check** after it. Every
+  choice is plausible; each wrong one is a misconception from the
+  evidence, with a quote saying what it shows and why it is wrong; `[x]`
+  marks the right one; the text after the list is revealed once answered.
+  Nothing is scored.
+
+  ```markdown
+  :::predict[The server restarts. What does `GET /count` say?]
+  - The count from before the restart
+    > Only true if the count were stored; it is kept in memory.
+  - [x] Zero, for every name
+  - An error
+    > Nothing fails: the store is just empty.
+
+  A restart loses every event: :ref[the store]{to=unit.store} lives in memory.
+  :::
+
+  :::self-check[Put the steps back in order]{kind=order}
+  1. The client posts an event.
+  2. The server checks its name.
+  3. The store appends it.
+  :::
+
+  :::self-check[Match each part to its job]{kind=match}
+  - :ref[the server]{to=unit.server} :: checks the event
+  - :ref[the store]{to=unit.store} :: keeps it in memory
+  :::
+  ```
+
+  A self-check without `kind` is a choice, like a predict. An order is
+  written in the right order and a match with its right pairs: the page
+  shuffles them.
+- **A form the runtime does not draw yet** (find-in-code, dialogue) is
+  written as prose that does the same job as well as text can, preceded by
+  a comment for a later build:
+  `<!-- planned: :::find-in-code{…}; written as prose until the runtime draws it -->`.
 - The evidence guides the text: state the understanding target's points,
   and meet each misconception head on or with a question that leads the
   reader to see it.
@@ -94,3 +143,15 @@ doctor` checks: Node, tmux, the agent, trust of this folder), say what it
 says to do and go on building: the lessons are files, and
 `/drillme:serve` starts the server later. The page follows the files: no
 restart is needed as lessons are written.
+
+## Rebuilding planned forms
+
+A course built before the runtime drew a form holds `<!-- planned: … -->`
+notes, and prose in their place. `course check` lists, per lesson, the
+planned forms the runtime now draws. For each such lesson, outcome by
+outcome: replace the note and the prose written in its place with the form
+(following the outcome's activities; the prose's points move into the
+form's steps, choices and reveal), run `course check`, then review the
+outcome's lessons as in the build (team: the gate on the page; solo: the
+verifier), and `course stage build approved --outcome <id>` again.
+

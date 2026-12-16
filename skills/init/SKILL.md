@@ -47,6 +47,10 @@ Run `course status`.
 - **"No course here"** → a new course: go to §1.
 - **A course** → summarize in a few lines where it stands (mode, each stage,
   lessons written) and go on at the first stage that is not `approved`.
+  When every stage is approved, run `course check`: if it lists **planned
+  forms the runtime now draws**, name those lessons and ask whether to
+  rebuild them (`references/build.md`, "Rebuilding planned forms"; solo:
+  rebuild without asking).
   First, for every approved layer the status names as **edited since**
   (the maintainer edited files by hand between runs), name the files and
   ask: *accept the edits* (run `course stage <stage> approved` again) or

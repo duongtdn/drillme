@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { AskThread, ProseBlock, QnaView } from '../../../src/shared/types';
+
+/** What Ask needs of a block: its id, and the map entities it names. */
+export interface Askable {
+  id: string;
+  refs: string[];
+}
+
 import { ApiError, api } from '../api';
 import { Bubble } from '../icons';
 import { agentAvailability, useApp } from '../state';
@@ -52,20 +59,28 @@ function AskForm({
   placeholder,
   disabled,
   focus,
+  initial = '',
   onAsk,
 }: {
   placeholder: string;
   disabled: boolean;
+  /** Text to start from: the learner's answer, for "Ask about my answer". */
+  initial?: string;
   /** Only when the learner opened the panel: a panel opened on load never moves the page. */
   focus: boolean;
   onAsk: (question: string) => Promise<void>;
 }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initial);
   const [sending, setSending] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   // On mount only.
   useEffect(() => {
-    if (focus) ref.current?.focus();
+    const area = ref.current;
+    if (area !== null && initial !== '') {
+      area.style.height = `${area.scrollHeight}px`;
+      area.setSelectionRange(initial.length, initial.length);
+    }
+    if (focus) area?.focus();
   }, []);
   const send = async () => {
     const question = text.trim();
@@ -118,17 +133,21 @@ function AskForm({
   );
 }
 
-/** The inline Ask under a paragraph: reviewed QnA nearby first, then the agent. */
-function AskPanel({
+/** The inline Ask under a block: reviewed QnA nearby first, then the agent. */
+export function AskPanel({
   lesson,
   block,
   nearby,
   focus,
+  initial = '',
+  label = 'Ask about this paragraph',
 }: {
   lesson: string;
-  block: ProseBlock;
+  block: Askable;
   nearby: QnaView[];
   focus: boolean;
+  initial?: string;
+  label?: string;
 }) {
   const app = useApp();
   const available = agentAvailability(app);
@@ -155,7 +174,7 @@ function AskPanel({
   };
 
   return (
-    <section class="ask-panel" aria-label="Ask about this paragraph">
+    <section class="ask-panel" aria-label={label}>
       {nearby.length > 0 && (
         <>
           <div class="ask-panel-label">Already answered nearby</div>
@@ -180,9 +199,10 @@ function AskPanel({
               </div>
             )}
             <AskForm
-              placeholder={last === undefined ? 'Ask about this paragraph…' : 'Ask a follow-up…'}
+              placeholder={last === undefined ? `${label}…` : 'Ask a follow-up…'}
               disabled={last?.state === 'thinking'}
               focus={focus}
+              initial={last === undefined ? initial : ''}
               onAsk={ask}
             />
           </>
@@ -206,6 +226,12 @@ function AskPanel({
   );
 }
 
+/** Reviewed QnA sharing a map entity with the block; else the lesson's. */
+export function nearbyQna(qna: QnaView[], block: Askable): QnaView[] {
+  const near = qna.filter((q) => q.refs.some((ref) => block.refs.includes(ref)));
+  return (near.length > 0 ? near : qna).slice(0, 3);
+}
+
 /** A paragraph (or list, quote, table) with its Ask button in the right margin. */
 export function Prose({
   lesson,
@@ -225,9 +251,7 @@ export function Prose({
   const open = toggled ?? hasThread;
   const [opened, setOpened] = useState(false);
   const available = agentAvailability(app).ok;
-  // Reviewed QnA sharing a map entity with the paragraph; else the lesson's.
-  const near = qna.filter((q) => q.refs.some((ref) => block.refs.includes(ref)));
-  const nearby = (near.length > 0 ? near : qna).slice(0, 3);
+  const nearby = nearbyQna(qna, block);
   return (
     <>
       <div class="block" id={block.id}>

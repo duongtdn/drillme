@@ -8,9 +8,17 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
-import type { Block, CodeTourBlock, LessonView, QnaView, TourStop } from '../shared/types.js';
+import type {
+  Block,
+  CheckBlock,
+  CodeTourBlock,
+  LessonView,
+  QnaView,
+  StepperBlock,
+  TourStop,
+} from '../shared/types.js';
 import { AnchorProblem, findAnchor, resolveAnchor } from './anchors.js';
-import { buildDiagram } from './diagram.js';
+import { buildDiagram, neighbourhood } from './diagram.js';
 import { highlight, languageOf } from './highlight.js';
 import type { Course, Lesson, Qna } from './load.js';
 
@@ -147,6 +155,113 @@ async function codeTour(course: Course, node: Directive, id: string): Promise<Co
   return { kind: 'code-tour', id, title: label || attributes.title || '', stops };
 }
 
+/** HTML of nodes, without the paragraph around it when there is only one. */
+function inline(nodes: RootContent[], refs: string[]): string {
+  const out = render(nodes);
+  refs.push(...out.refs);
+  const single = /^<p>([\s\S]*)<\/p>$/.exec(out.html.trim());
+  return single !== null && !single[1]?.includes('<p>') ? (single[1] ?? '') : out.html;
+}
+
+/** A flow over time: its steps, written like a code tour's stops, on the map's diagram. */
+async function stepper(course: Course, node: Directive, id: string): Promise<StepperBlock> {
+  const { label, rest } = labelOf(node);
+  const attributes = node.attributes ?? {};
+  const written: { at: string; anchor?: string; note: RootContent[] }[] = [];
+  for (const child of rest) {
+    if (child.type === 'leafDirective' && child.name === 'step') {
+      const step: { at: string; anchor?: string; note: RootContent[] } = {
+        at: child.attributes?.at ?? '',
+        note: [],
+      };
+      if (child.attributes?.anchor) step.anchor = child.attributes.anchor;
+      written.push(step);
+    } else {
+      written.at(-1)?.note.push(child);
+    }
+  }
+  const ids = [...new Set(written.map((step) => step.at).filter((at) => at !== ''))];
+  const flow = attributes.flow;
+  if (flow && course.entities.has(flow)) {
+    for (const other of neighbourhood(course, flow, 1)) if (!ids.includes(other)) ids.push(other);
+  }
+  const request: Parameters<typeof buildDiagram>[1] = { id: `${id}-diagram`, title: '', ids };
+  if (attributes.direction === 'TB') request.direction = 'TB';
+  const diagram = buildDiagram(course, request);
+  const steps: StepperBlock['steps'] = [];
+  for (const step of written) {
+    const shown: StepperBlock['steps'][number] = { at: step.at, noteHtml: render(step.note).html };
+    if (!course.entities.has(step.at)) shown.problem = `No map entity ${step.at || '(none)'}.`;
+    if (step.anchor !== undefined) shown.code = await stopOf(course, step.anchor, []);
+    steps.push(shown);
+  }
+  return { kind: 'stepper', id, title: label || attributes.title || '', diagram, steps };
+}
+
+/** A predict or a self-check: a list of choices, an order, or pairs, then what to reveal. */
+function check(node: Directive, id: string): CheckBlock {
+  const kind = node.name === 'predict' ? 'predict' : 'self-check';
+  const attributes = node.attributes ?? {};
+  const mode =
+    attributes.kind === 'order' ? 'order' : attributes.kind === 'match' ? 'match' : 'choice';
+  const children = 'children' in node ? (node.children as RootContent[]) : [];
+  const refs: string[] = [];
+  const first = children[0];
+  const labelled = first?.type === 'paragraph' && first.data?.directiveLabel === true;
+  const titleHtml = labelled ? inline([{ ...first, data: {} }], refs) : '';
+  const rest = labelled ? children.slice(1) : children;
+  const list = rest.find((child) => child.type === 'list');
+  const block: CheckBlock = {
+    kind,
+    mode,
+    id,
+    titleHtml,
+    choices: [],
+    items: [],
+    pairs: [],
+    revealHtml: '',
+    text: '',
+    refs,
+  };
+  const reveal = render(rest.filter((child) => child !== list));
+  block.revealHtml = reveal.html;
+  refs.push(...reveal.refs);
+  const lines = [labelled ? textOf(first) : ''];
+  for (const item of list?.type === 'list' ? list.children : []) {
+    const body = item.children.filter((child) => child.type !== 'blockquote');
+    const quote = item.children.filter((child) => child.type === 'blockquote');
+    if (mode === 'choice') {
+      block.choices.push({
+        html: inline(body, refs),
+        right: item.checked === true,
+        explainHtml: render(quote.flatMap((q) => (q.type === 'blockquote' ? q.children : []))).html,
+      });
+      lines.push(
+        `- ${item.checked === true ? '(right) ' : ''}${textOf({ type: 'root', children: body })}`,
+      );
+    } else if (mode === 'order') {
+      block.items.push(inline(body, refs));
+      lines.push(`${block.items.length}. ${textOf({ type: 'root', children: body })}`);
+    } else {
+      const html = inline(body, refs);
+      const at = html.indexOf(' :: ');
+      if (at < 0) {
+        block.problem = 'A pair to match has no ` :: ` between its two sides.';
+      } else {
+        block.pairs.push({ left: html.slice(0, at), right: html.slice(at + 4) });
+      }
+      lines.push(`- ${textOf({ type: 'root', children: body })}`);
+    }
+  }
+  if (list === undefined) block.problem = 'It has no list of choices, items or pairs.';
+  else if (mode === 'choice' && !block.choices.some((choice) => choice.right)) {
+    block.problem = 'No choice is marked right with `[x]`.';
+  }
+  block.text = lines.filter((line) => line !== '').join('\n');
+  block.refs = [...new Set(refs)];
+  return block;
+}
+
 /** Markdown from the agent or a QnA file, as safe HTML. */
 export function renderMarkdown(markdown: string): string {
   return render(parser.parse(markdown).children).html;
@@ -206,6 +321,10 @@ export async function renderLesson(course: Course, lesson: Lesson): Promise<Less
           blocks.push(buildDiagram(course, request));
         } else if (node.name === 'code-tour') {
           blocks.push(await codeTour(course, node, nextId()));
+        } else if (node.name === 'stepper') {
+          blocks.push(await stepper(course, node, nextId()));
+        } else if (node.name === 'predict' || node.name === 'self-check') {
+          blocks.push(check(node, nextId()));
         } else {
           blocks.push({ kind: 'unsupported', id: nextId(), name: node.name });
         }

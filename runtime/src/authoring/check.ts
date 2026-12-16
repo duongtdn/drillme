@@ -10,7 +10,10 @@ export interface Finding {
 }
 
 /** Directives the runtime draws; any other shows as a notice in its place. */
-const DRAWN = new Set(['diagram', 'code-tour']);
+export const DRAWN = new Set(['diagram', 'code-tour', 'stepper', 'predict', 'self-check']);
+
+/** `<!-- planned: :::stepper{…}; … -->`: a form written as prose until the runtime drew it. */
+const PLANNED = /<!--\s*planned:\s*:{2,3}([\w-]+)/g;
 
 /**
  * Everything wrong with a course that the runtime can tell without an
@@ -96,6 +99,57 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
             });
           }
         }
+      } else if (block.kind === 'stepper') {
+        const where = `stepper "${block.title}"`;
+        if (block.steps.length === 0) {
+          findings.push({ level: 'error', where: lesson.file, message: `${where} has no step.` });
+        }
+        if (block.diagram.problem !== undefined) {
+          findings.push({
+            level: 'error',
+            where: lesson.file,
+            message: `${where}: ${block.diagram.problem}`,
+          });
+        }
+        block.steps.forEach((step, index) => {
+          if (step.problem !== undefined) {
+            findings.push({
+              level: 'error',
+              where: lesson.file,
+              message: `${where}, step ${index + 1}: ${step.problem}`,
+            });
+          }
+          if (step.code?.problem !== undefined) {
+            findings.push({
+              level: 'error',
+              where: lesson.file,
+              message: `${where}, step ${index + 1}: ${step.code.anchor}: ${step.code.problem}`,
+            });
+          }
+          const next = block.steps[index + 1];
+          if (next !== undefined && next.at !== step.at) {
+            const related = block.diagram.edges.some(
+              (edge) =>
+                (edge.from === step.at && edge.to === next.at) ||
+                (edge.from === next.at && edge.to === step.at),
+            );
+            if (!related) {
+              findings.push({
+                level: 'warning',
+                where: lesson.file,
+                message: `${where}: no relation in the map between ${step.at} and ${next.at} (steps ${index + 1} and ${index + 2}); add one, or the token goes on a dashed line.`,
+              });
+            }
+          }
+        });
+      } else if (block.kind === 'predict' || block.kind === 'self-check') {
+        if (block.problem !== undefined) {
+          findings.push({
+            level: 'error',
+            where: lesson.file,
+            message: `${block.kind}: ${block.problem}`,
+          });
+        }
       } else if (block.kind === 'unsupported' && !DRAWN.has(block.name)) {
         findings.push({
           level: 'warning',
@@ -103,6 +157,19 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
           message: `:::${block.name} is not drawn by this runtime: the page shows a notice in its place.`,
         });
       }
+    }
+  }
+
+  for (const lesson of course.lessons.values()) {
+    const drawable = [...lesson.body.matchAll(PLANNED)]
+      .map((match) => match[1] ?? '')
+      .filter((name) => DRAWN.has(name));
+    if (drawable.length > 0) {
+      findings.push({
+        level: 'note',
+        where: lesson.file,
+        message: `planned forms the runtime now draws: ${[...new Set(drawable)].join(', ')}; rebuild them (run /drillme:init).`,
+      });
     }
   }
 

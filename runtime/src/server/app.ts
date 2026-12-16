@@ -13,7 +13,13 @@ import { renderLesson } from '../course/lesson.js';
 import { type Course, FORMAT, loadCourse } from '../course/load.js';
 import { courseView, searchIndex } from '../course/view.js';
 import { LearnerStore } from '../learner/store.js';
-import type { AgentState, ProseBlock, ServerEvent, StatusView } from '../shared/types.js';
+import type {
+  AgentState,
+  CheckBlock,
+  ProseBlock,
+  ServerEvent,
+  StatusView,
+} from '../shared/types.js';
 import { AskRefused, AskService, MOST_QUESTION } from './ask.js';
 import { channel } from './channel.js';
 
@@ -243,7 +249,9 @@ export async function serve(options: ServeOptions): Promise<Served> {
     if (body.data.thread === undefined) {
       const view = await renderLesson(course, lesson);
       const block = view.blocks.find(
-        (b): b is ProseBlock => b.id === body.data.block && b.kind === 'prose',
+        (b): b is ProseBlock | CheckBlock =>
+          b.id === body.data.block &&
+          (b.kind === 'prose' || b.kind === 'predict' || b.kind === 'self-check'),
       );
       if (block === undefined) return reply.code(404).send({ error: 'no-block' });
       paragraph = block.text;

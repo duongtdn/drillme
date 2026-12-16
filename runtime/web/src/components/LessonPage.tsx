@@ -6,6 +6,7 @@ import { lessonPath, onLink } from '../router';
 import { currentTrack, lessonState, lessonsOf, useApp } from '../state';
 import { Prose } from './Ask';
 import { Code, CodeTour, Diagram, Heading, Unsupported } from './blocks';
+import { Check, Stepper } from './forms';
 import { Sidebar } from './Sidebar';
 
 const html = (value: string) => ({ dangerouslySetInnerHTML: { __html: value } });
@@ -269,6 +270,11 @@ export function LessonPage({ id }: { id: string }) {
                     return <Diagram key={block.id} block={block} />;
                   case 'code-tour':
                     return <CodeTour key={block.id} block={block} />;
+                  case 'stepper':
+                    return <Stepper key={block.id} block={block} />;
+                  case 'predict':
+                  case 'self-check':
+                    return <Check key={block.id} lesson={id} block={block} qna={shown.qna} />;
                   default:
                     return <Unsupported key={block.id} block={block} />;
                 }

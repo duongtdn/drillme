@@ -137,6 +137,55 @@ export interface CodeTourBlock {
   stops: TourStop[];
 }
 
+export interface StepperStep {
+  /** The map entity where the step happens. */
+  at: string;
+  noteHtml: string;
+  /** The step's code, read live, when it names an anchor. */
+  code?: TourStop;
+  problem?: string;
+}
+
+/** A flow over time, drawn on the map's diagram: a token travels from step to step. */
+export interface StepperBlock {
+  kind: 'stepper';
+  id: string;
+  title: string;
+  diagram: DiagramBlock;
+  steps: StepperStep[];
+}
+
+export interface CheckChoice {
+  html: string;
+  right: boolean;
+  /** What choosing it shows: for a wrong one, the misconception and why. */
+  explainHtml: string;
+}
+
+/**
+ * A predict (a guess before the explanation) or a self-check (after it):
+ * a choice, an order to put back, or pairs to match. Nothing is scored.
+ */
+export interface CheckBlock {
+  kind: 'predict' | 'self-check';
+  mode: 'choice' | 'order' | 'match';
+  id: string;
+  /** The question, as HTML. */
+  titleHtml: string;
+  /** choice: the choices. */
+  choices: CheckChoice[];
+  /** order: the items, in the right order. */
+  items: string[];
+  /** match: the pairs, as HTML. */
+  pairs: { left: string; right: string }[];
+  /** Shown once answered. */
+  revealHtml: string;
+  /** The block as plain text: Ask's context. */
+  text: string;
+  refs: string[];
+  problem?: string;
+}
+
 export interface UnsupportedBlock {
   kind: 'unsupported';
   id: string;
@@ -144,7 +193,14 @@ export interface UnsupportedBlock {
 }
 
 export type Block =
-  ProseBlock | HeadingBlock | CodeBlock | DiagramBlock | CodeTourBlock | UnsupportedBlock;
+  | ProseBlock
+  | HeadingBlock
+  | CodeBlock
+  | DiagramBlock
+  | CodeTourBlock
+  | StepperBlock
+  | CheckBlock
+  | UnsupportedBlock;
 
 export interface LessonView {
   meta: LessonMeta;

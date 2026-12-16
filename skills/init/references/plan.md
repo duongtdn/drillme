@@ -134,7 +134,8 @@ manipulate to understand; everything else is text, a static diagram, the
 code. A lesson is 5 to 15 minutes; one outcome may take one to three.
 
 **What the runtime draws today:** prose (every paragraph can be asked
-about), diagram, code tour. Plan the right form anyway: a form not drawn
+about), diagram, code tour, stepper, predict, self-check (choice, order,
+match). Not yet: find-in-code, dialogue. Plan the right form anyway: a form not drawn
 yet is written as prose in the lesson, with a note for a later build to
 replace it (see `build.md`).
 

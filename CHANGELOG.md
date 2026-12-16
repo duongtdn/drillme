@@ -26,6 +26,13 @@ versions follow semver and stay `0.x` until 1.0.
   names what was edited by hand), `building`, `size` (the survey split into
   units of comparable weight), `check` (anchors, references, diagrams and
   code tours of every lesson) and `ignore`.
+- Steppers, predicts and self-checks. A stepper animates a flow on the
+  map's diagram: a token travels from step to step, with Play and each
+  step's live code. A predict or a self-check (choice, order, match)
+  explains each choice, reveals the answer, and offers "Ask about my
+  answer"; nothing is scored. `drillme course check` lists lessons whose
+  planned forms the runtime now draws, and `/drillme:init` run again
+  rebuilds them.
 - Lessons mark a claim about intent no one confirmed with
   `:inferred[…]{from=…}`; the page shows the mark and its evidence.
 - CI, and a release workflow that publishes the npm package from a tag.

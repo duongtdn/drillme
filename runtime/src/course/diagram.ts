@@ -16,7 +16,7 @@ export interface DiagramRequest {
   direction?: 'LR' | 'TB';
 }
 
-function neighbourhood(course: Course, start: string, depth: number): string[] {
+export function neighbourhood(course: Course, start: string, depth: number): string[] {
   const found = new Set([start]);
   let frontier = [start];
   for (let step = 0; step < depth; step += 1) {

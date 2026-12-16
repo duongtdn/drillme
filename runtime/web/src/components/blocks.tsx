@@ -1,14 +1,16 @@
+import type { CSSProperties } from 'preact';
 import { useState } from 'preact/hooks';
 import type {
   CodeBlock,
   CodeTourBlock,
   DiagramBlock,
   HeadingBlock,
+  TourStop,
   UnsupportedBlock,
 } from '../../../src/shared/types';
 
 /** HTML the server made safe (sanitized Markdown, highlighted code). */
-const html = (value: string) => ({ dangerouslySetInnerHTML: { __html: value } });
+export const html = (value: string) => ({ dangerouslySetInnerHTML: { __html: value } });
 
 export function Heading({ block }: { block: HeadingBlock }) {
   const Tag = block.depth <= 2 ? 'h2' : 'h3';
@@ -27,20 +29,118 @@ export function Unsupported({ block }: { block: UnsupportedBlock }) {
   );
 }
 
-/** A static diagram of map entities and their relations, laid out by the server. */
-export function Diagram({ block }: { block: DiagramBlock }) {
+export const pathOf = (points: { x: number; y: number }[]) =>
+  points.length === 0
+    ? ''
+    : `M${points[0]?.x},${points[0]?.y} ${points
+        .slice(1)
+        .map((p) => `L${p.x},${p.y}`)
+        .join(' ')}`;
+
+/** What a stepper adds to a diagram: the step's entity lit, the way walked, the token. */
+export interface DiagramMarks {
+  lit?: string;
+  visited?: Set<string>;
+  /** Edges walked, as `from>to`. */
+  walked?: Set<string>;
+  /** A line drawn dashed between two entities the map does not relate. */
+  dashed?: { x1: number; y1: number; x2: number; y2: number }[];
+  token?: { x: number; y: number };
+}
+
+/** The SVG of a diagram laid out by the server. */
+export function DiagramSvg({
+  block,
+  marks = {},
+  label,
+}: {
+  block: DiagramBlock;
+  marks?: DiagramMarks;
+  label: string;
+}) {
   const [on, setOn] = useState<string | undefined>(undefined);
   const near = (id: string) =>
     on !== undefined &&
     (id === on ||
       block.edges.some((e) => (e.from === on && e.to === id) || (e.to === on && e.from === id)));
-  const path = (points: { x: number; y: number }[]) =>
-    points.length === 0
-      ? ''
-      : `M${points[0]?.x},${points[0]?.y} ${points
-          .slice(1)
-          .map((p) => `L${p.x},${p.y}`)
-          .join(' ')}`;
+  return (
+    <svg
+      viewBox={`0 0 ${block.width} ${block.height}`}
+      width={block.width}
+      role="img"
+      aria-label={label}
+    >
+      <defs>
+        <marker
+          id={`arrow-${block.id}`}
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)" />
+        </marker>
+      </defs>
+      {block.edges.map((edge) => {
+        const mid = edge.points[Math.floor(edge.points.length / 2)];
+        const walked =
+          marks.walked?.has(`${edge.from}>${edge.to}`) ||
+          marks.walked?.has(`${edge.to}>${edge.from}`);
+        return (
+          <g class={`edge${walked ? ' walked' : ''}`} key={`${edge.from}-${edge.to}-${edge.label}`}>
+            <path d={pathOf(edge.points)} marker-end={`url(#arrow-${block.id})`} />
+            {mid !== undefined && edge.label !== '' && (
+              <text x={mid.x} y={mid.y - 4} text-anchor="middle">
+                {edge.label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {(marks.dashed ?? []).map((line) => (
+        <line
+          class="edge-dashed"
+          key={`${line.x1},${line.y1},${line.x2},${line.y2}`}
+          x1={line.x1}
+          y1={line.y1}
+          x2={line.x2}
+          y2={line.y2}
+        />
+      ))}
+      {block.nodes.map((node) => {
+        const classes = ['node'];
+        if (near(node.id)) classes.push('on');
+        if (marks.lit === node.id) classes.push('lit');
+        else if (marks.visited?.has(node.id)) classes.push('visited');
+        return (
+          // biome-ignore lint/a11y/noStaticElementInteractions: hover only highlights; the label says it all
+          <g
+            class={classes.join(' ')}
+            key={node.id}
+            onMouseEnter={() => setOn(node.id)}
+            onMouseLeave={() => setOn(undefined)}
+          >
+            <rect x={node.x} y={node.y} width={node.width} height={node.height} rx="10" />
+            <text class="kind" x={node.x + 14} y={node.y + 21}>
+              {node.kind}
+            </text>
+            <text class="label" x={node.x + 14} y={node.y + 41}>
+              {node.label}
+            </text>
+          </g>
+        );
+      })}
+      {marks.token !== undefined && (
+        <circle class="token" cx={marks.token.x} cy={marks.token.y} r="7" />
+      )}
+    </svg>
+  );
+}
+
+/** A static diagram of map entities and their relations, laid out by the server. */
+export function Diagram({ block }: { block: DiagramBlock }) {
   const label = `Diagram: ${block.title || 'how the parts relate'}. ${block.edges
     .map((e) => {
       const from = block.nodes.find((n) => n.id === e.from)?.label;
@@ -56,59 +156,53 @@ export function Diagram({ block }: { block: DiagramBlock }) {
         </div>
       )}
       <div class="diagram">
-        <svg
-          viewBox={`0 0 ${block.width} ${block.height}`}
-          width={block.width}
-          role="img"
-          aria-label={label}
-        >
-          <defs>
-            <marker
-              id={`arrow-${block.id}`}
-              viewBox="0 0 10 10"
-              refX="9"
-              refY="5"
-              markerWidth="7"
-              markerHeight="7"
-              orient="auto-start-reverse"
-            >
-              <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)" />
-            </marker>
-          </defs>
-          {block.edges.map((edge) => {
-            const mid = edge.points[Math.floor(edge.points.length / 2)];
-            return (
-              <g class="edge" key={`${edge.from}-${edge.to}-${edge.label}`}>
-                <path d={path(edge.points)} marker-end={`url(#arrow-${block.id})`} />
-                {mid !== undefined && edge.label !== '' && (
-                  <text x={mid.x} y={mid.y - 4} text-anchor="middle">
-                    {edge.label}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-          {block.nodes.map((node) => (
-            // biome-ignore lint/a11y/noStaticElementInteractions: hover only highlights; the label above says it all
-            <g
-              class={`node${near(node.id) ? ' on' : ''}`}
-              key={node.id}
-              onMouseEnter={() => setOn(node.id)}
-              onMouseLeave={() => setOn(undefined)}
-            >
-              <rect x={node.x} y={node.y} width={node.width} height={node.height} rx="10" />
-              <text class="kind" x={node.x + 14} y={node.y + 21}>
-                {node.kind}
-              </text>
-              <text class="label" x={node.x + 14} y={node.y + 41}>
-                {node.label}
-              </text>
-            </g>
-          ))}
-        </svg>
+        <DiagramSvg block={block} label={label} />
         {block.problem !== undefined && <div class="problem">{block.problem}</div>}
       </div>
     </section>
+  );
+}
+
+/** One stop's code: where it is read from, and the lines. */
+export function StopCode({ stop, headStyle }: { stop: TourStop; headStyle?: CSSProperties }) {
+  if (stop.problem !== undefined) {
+    return (
+      <div class="problem">
+        This code could not be shown: {stop.problem} The course needs an update (
+        <code>/drillme:update</code>).
+      </div>
+    );
+  }
+  return (
+    <>
+      <div class="code-head" style={headStyle}>
+        <span>
+          {stop.repo} / {stop.path}
+        </span>
+        {stop.source === 'live' ? (
+          <span class="live" title="Read from your working copy now">
+            live{stop.commit === undefined ? '' : ` · HEAD ${stop.commit}`}
+          </span>
+        ) : (
+          <span
+            class="built"
+            title="The code moved since the course was built: this is how it was then"
+          >
+            as built · {stop.commit} · moved since
+          </span>
+        )}
+      </div>
+      <div
+        class="code-body"
+        style={{ '--start': String(stop.startLine - 1) }}
+        {...html(stop.html)}
+      />
+      {stop.truncated && (
+        <div class="muted" style={{ padding: '0 16px 10px', fontSize: '13px' }}>
+          … the rest is in the file.
+        </div>
+      )}
+    </>
   );
 }
 
@@ -125,45 +219,10 @@ export function CodeTour({ block }: { block: CodeTourBlock }) {
           <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>{block.title}</h2>
         </div>
       )}
-      {stop.problem === undefined ? (
-        <>
-          <div
-            class="code-head"
-            style={block.title !== '' ? { background: 'var(--surface)' } : undefined}
-          >
-            <span>
-              {stop.repo} / {stop.path}
-            </span>
-            {stop.source === 'live' ? (
-              <span class="live" title="Read from your working copy now">
-                live{stop.commit === undefined ? '' : ` · HEAD ${stop.commit}`}
-              </span>
-            ) : (
-              <span
-                class="built"
-                title="The code moved since the course was built: this is how it was then"
-              >
-                as built · {stop.commit} · moved since
-              </span>
-            )}
-          </div>
-          <div
-            class="code-body"
-            style={{ '--start': String(stop.startLine - 1) }}
-            {...html(stop.html)}
-          />
-          {stop.truncated && (
-            <div class="muted" style={{ padding: '0 16px 10px', fontSize: '13px' }}>
-              … the rest is in the file.
-            </div>
-          )}
-        </>
-      ) : (
-        <div class="problem">
-          This code could not be shown: {stop.problem} The course needs an update (
-          <code>/drillme:update</code>).
-        </div>
-      )}
+      <StopCode
+        stop={stop}
+        {...(block.title !== '' ? { headStyle: { background: 'var(--surface)' } } : {})}
+      />
       {stop.noteHtml !== '' && <div class="tour-note prose" {...html(stop.noteHtml)} />}
       {many && (
         <div class="tour-nav">
