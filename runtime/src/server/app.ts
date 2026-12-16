@@ -12,6 +12,7 @@ import type { AgentRow } from '../agents.js';
 import { renderLesson } from '../course/lesson.js';
 import { type Course, FORMAT, loadCourse } from '../course/load.js';
 import { courseView, searchIndex } from '../course/view.js';
+import { Harvest } from '../learner/harvest.js';
 import { LearnerStore } from '../learner/store.js';
 import type {
   AgentState,
@@ -24,6 +25,7 @@ import type {
 import { AskRefused, AskService, MOST_QUESTION } from './ask.js';
 import { channel } from './channel.js';
 import { DialogueService } from './dialogue.js';
+import { ExtractService } from './extract.js';
 import { repoFiles } from './files.js';
 
 /** The package's root: the nearest folder above this file with the package's `package.json`. */
@@ -59,6 +61,8 @@ export interface ServeOptions {
   webDir?: string;
   /** For tests: the cockpit's state folder. */
   stateDirectory?: string;
+  /** How long a conversation stays quiet before it is harvested (tests shorten it). */
+  quietMs?: number;
 }
 
 export interface Served {
@@ -95,10 +99,18 @@ export async function serve(options: ServeOptions): Promise<Served> {
     emit({ type: 'status', status: status() });
   };
 
+  const harvest = new Harvest(course.folder);
+  const extract = new ExtractService({
+    course: () => course,
+    harvest,
+    emit,
+    ...(options.quietMs === undefined ? {} : { quietMs: options.quietMs }),
+  });
   const ask = new AskService({
     course: () => course,
     store,
     emit,
+    moved: (source) => extract.touched(source),
     needsTrust: () => setAgent({ kind: 'needs-trust', agent: options.agent.name, directory: root }),
   });
 
@@ -106,6 +118,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
     course: () => course,
     store,
     emit,
+    moved: (source, ended) => (ended ? void extract.now(source) : extract.touched(source)),
     needsTrust: () => setAgent({ kind: 'needs-trust', agent: options.agent.name, directory: root }),
   });
 
@@ -113,7 +126,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
     name: appName(root),
     directory: root,
     driver: claudeCode({ pluginDir: join(packageRoot, 'plugin') }),
-    jobs: [ask.job(), dialogues.job()],
+    jobs: [ask.job(), dialogues.job(), extract.job()],
     channel,
     terminal: 'off',
     maxSessions: 4,
@@ -122,6 +135,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
   });
   ask.attach(cockpit);
   dialogues.attach(cockpit);
+  extract.attach(cockpit);
 
   const checkAgent = async () => {
     const found = cockpit.status();
@@ -282,6 +296,48 @@ export async function serve(options: ServeOptions): Promise<Served> {
         return reply.code(409).send({ error: error.code, message: error.message });
       throw error;
     }
+  });
+
+  app.get('/api/harvest', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    return harvest.view(course);
+  });
+
+  // "What I asked" opened: harvest what is left, now.
+  app.post('/api/harvest/refresh', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    if (agent.kind === 'ready') await extract.catchUp();
+    return harvest.view(course);
+  });
+
+  const editBody = z.object({
+    source: z.string().min(1).max(300),
+    id: z.string().min(1).max(100),
+    include: z.boolean().optional(),
+    title: z.string().max(300).optional(),
+    text: z.string().max(4000).optional(),
+  });
+  app.post('/api/harvest/edit', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const body = editBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad-edit' });
+    const { source, id, ...change } = body.data;
+    try {
+      await harvest.edit(source, id, {
+        ...(change.include === undefined ? {} : { include: change.include }),
+        ...(change.title === undefined ? {} : { title: change.title }),
+        ...(change.text === undefined ? {} : { text: change.text }),
+      });
+    } catch {
+      return reply.code(404).send({ error: 'no-candidate' });
+    }
+    return harvest.view(course);
+  });
+
+  app.post('/api/harvest/send', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const sent = await harvest.send(course);
+    return { ...sent, view: await harvest.view(course) };
   });
 
   app.get('/api/files', async (request, reply) => {

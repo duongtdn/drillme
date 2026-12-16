@@ -1,3 +1,5 @@
+import { readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { AnchorProblem, resolveAnchor } from '../course/anchors.js';
 import { renderLesson } from '../course/lesson.js';
 import type { Course } from '../course/load.js';
@@ -198,6 +200,19 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
     if (outcome.lessons.length === 0) {
       findings.push({ level: 'note', where: outcome.id, message: 'lists no lesson yet.' });
     }
+  }
+  let inbox: string[] = [];
+  try {
+    inbox = (await readdir(join(course.folder, 'inbox'))).filter((f) => f.endsWith('.md'));
+  } catch {
+    // No inbox.
+  }
+  if (inbox.length > 0) {
+    findings.push({
+      level: 'note',
+      where: 'inbox/',
+      message: `${inbox.length} note${inbox.length > 1 ? 's' : ''} from learners (misconceptions, lesson gaps) wait for the next plan or update.`,
+    });
   }
   return findings;
 }

@@ -1,5 +1,6 @@
 import { defineChannel, notice, request } from '@duongtdn/agent-cockpit/channel';
 import { z } from 'zod';
+import { extraction } from '../learner/harvest.js';
 
 export const citation = z.object({
   repo: z.string().optional().describe('The repository, as the prompt names it.'),
@@ -66,6 +67,11 @@ export const channel = defineChannel({
       'Say your next turn of the dialogue to the learner, and wait for their reply. Returns { reply, text }: their answer, a request for a hint, or that they end here.',
     input: said,
     output: reply,
+  }),
+  candidates: notice({
+    description:
+      'Give the candidates you harvested from the conversation, rewritten and checked (none when nothing is worth taking). Call it once, then end your turn.',
+    input: extraction,
   }),
   wrapUp: notice({
     description:

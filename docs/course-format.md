@@ -223,6 +223,29 @@ The answer, in Markdown.
 
 A QnA shows on every lesson that shares a reference with it (by its
 `refs`, the lesson's `refs`, its outcomes or its id), and in the search.
+A harvested QnA also gives `anchors: [entity#symbol]`, the code its answer
+rests on, as checked when it was harvested.
+
+## Inbox
+
+`drillme/inbox/<name>.md`: notes from learners' questions, for the people
+who maintain the course. `/drillme:plan` and `/drillme:update` fold each
+in through their review, then remove it.
+
+```yaml
+---
+id: inbox.count-survives-restart
+kind: misconception          # or gap
+refs: ["outcome.trace-event", "unit.store"]
+from: harvest
+---
+# The count survives a restart
+
+A common mix-up: … What is true: …
+```
+
+A `misconception` is for an outcome's `## Evidence` (misconceptions to
+probe); a `gap`, for the lesson that should have said it.
 
 ## `.learner/`
 

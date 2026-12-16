@@ -21,6 +21,8 @@ export interface AppState {
   dialogues: Map<string, DialogueView>;
   /** What the agent is reading now, by thread. */
   reading: Map<string, string>;
+  /** Bumped when the harvest changes, so "What I asked" reads it again. */
+  harvestVersion: number;
   /** Bumped when the course folder changes, so open lessons read again. */
   courseVersion: number;
   setProgress(progress: ProgressView): void;

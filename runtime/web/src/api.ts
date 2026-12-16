@@ -3,6 +3,7 @@ import type {
   AskThread,
   CourseView,
   DialogueView,
+  HarvestView,
   LessonView,
   ProgressView,
   SearchEntry,
@@ -50,6 +51,17 @@ export const api = {
   ask: (input: { thread?: string; lesson: string; block: string; question: string }) =>
     call<AskThread>('/api/ask', input),
   files: () => call<string[]>('/api/files'),
+  harvest: () => call<HarvestView>('/api/harvest'),
+  refreshHarvest: () => call<HarvestView>('/api/harvest/refresh', {}),
+  editCandidate: (change: {
+    source: string;
+    id: string;
+    include?: boolean;
+    title?: string;
+    text?: string;
+  }) => call<HarvestView>('/api/harvest/edit', change),
+  sendHarvest: () =>
+    call<{ written: string[]; message: string; view: HarvestView }>('/api/harvest/send', {}),
   dialogue: (outcome: string) =>
     call<DialogueView | null>(`/api/dialogues/${encodeURIComponent(outcome)}`),
   startDialogue: (outcome: string, lesson: string, fresh: boolean) =>

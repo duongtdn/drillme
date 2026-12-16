@@ -26,6 +26,13 @@ versions follow semver and stay `0.x` until 1.0.
   names what was edited by hand), `building`, `size` (the survey split into
   units of comparable weight), `check` (anchors, references, diagrams and
   code tours of every lesson) and `ignore`.
+- Harvest. Some quiet minutes after a question is answered, or when a
+  dialogue wraps up, an agent rewrites what is worth keeping: a QnA
+  checked against the code, a common mix-up, a lesson gap. "What I asked"
+  shows them to keep, leave out or edit, and "Send to the course" writes
+  QnA into `drillme/qna/` and notes into `drillme/inbox/`; nothing is
+  committed. Its Summary tab gives a Markdown summary to copy.
+  `/drillme:harvest` and `drillme harvest` do the same in the terminal.
 - Find-in-code and dialogue. A find-in-code asks where something happens:
   the learner searches with their own tools and gives the place (paths
   completed), the agent judges it and hints, "Show me" reveals it. A

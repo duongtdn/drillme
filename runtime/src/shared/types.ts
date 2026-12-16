@@ -295,6 +295,7 @@ export type ServerEvent =
   | { type: 'status'; status: StatusView }
   | { type: 'thread'; thread: AskThread }
   | { type: 'dialogue'; dialogue: DialogueView }
+  | { type: 'harvest' }
   | { type: 'reading'; thread: string; summary: string };
 
 export interface DialogueTurn {
@@ -327,6 +328,50 @@ export interface DialogueView {
   state: 'thinking' | 'waiting' | 'ended' | 'failed';
   wrapUp?: { html: string; clear: string[]; secondLook: string[] };
   failure?: string;
+}
+
+/** A candidate harvested from a conversation: rewritten, editable, sent only by the learner. */
+export interface HarvestCandidate {
+  id: string;
+  kind: 'qna' | 'misconception' | 'gap';
+  /** A QnA's question; a note's title. */
+  title: string;
+  /** A QnA's answer; a note's text. Markdown. */
+  text: string;
+  /** The text as HTML, in a view for the page. */
+  html?: string;
+  refs: string[];
+  /** A QnA's symbol anchors, `entity#symbol`. */
+  anchors: string[];
+  /** A QnA's check against the code. */
+  check?: { state: 'checked' | 'unconfirmed'; note: string; files: Citation[] };
+  /** A QnA that duplicates an existing one: its id. */
+  merge?: string;
+  include: boolean;
+  /** The learner changed its text: a new extraction keeps it. */
+  edited: boolean;
+  /** The file it was written to, once sent. */
+  sentTo?: string;
+}
+
+/** What one conversation gave. */
+export interface HarvestSource {
+  /** `thread:<id>` or `dialogue:<outcome>`. */
+  source: string;
+  lesson: string;
+  label: string;
+  /** The turns extracted. */
+  upTo: number;
+  extractedAt?: string;
+  state: 'extracting' | 'done' | 'failed';
+  failure?: string;
+  candidates: HarvestCandidate[];
+}
+
+export interface HarvestView {
+  sources: HarvestSource[];
+  /** Conversations with turns not extracted yet. */
+  stale: number;
 }
 
 export interface SearchEntry {

@@ -1348,3 +1348,187 @@ h3.block-heading {
 .start-over {
   margin-bottom: 14px;
 }
+
+/* "What I asked". */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 22%);
+  z-index: 40;
+}
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(480px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 24px rgb(0 0 0 / 10%);
+  z-index: 41;
+  outline: 0;
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 8px;
+}
+.drawer-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: 500 14px var(--font);
+  cursor: pointer;
+}
+.tab.on {
+  color: var(--text);
+  border-bottom-color: var(--mint);
+}
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.drawer-intro {
+  margin: 0;
+  font-size: 13px;
+}
+.drawer-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.candidate {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+.candidate.included {
+  border-color: var(--mint-line);
+  background: var(--mint-soft);
+}
+.candidate-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.candidate-head .check-kicker {
+  margin: 0;
+}
+.candidate-from {
+  flex: 1;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.candidate-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.candidate-title {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.candidate-text {
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.candidate-check {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.candidate-check.ok {
+  color: var(--ok);
+}
+.candidate-check.warn {
+  color: var(--warn);
+}
+.candidate-note {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.candidate-edit-btn {
+  margin-top: 6px;
+  padding-left: 0;
+}
+.candidate-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.candidate-edit input,
+.candidate-edit textarea,
+.summary-text {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: 14px var(--font);
+}
+.summary-text {
+  font: 13px var(--mono);
+  resize: vertical;
+}
+.candidate-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.drawer-send {
+  position: sticky;
+  bottom: -24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 0;
+  background: var(--surface);
+  font-size: 13px;
+}
+.sent-box {
+  padding: 12px 14px;
+  border: 1px solid var(--mint-line);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+.sent-box ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.candidate-prose {
+  font-size: 14px;
+}
+.candidate-prose p {
+  margin: 0 0 8px;
+}
+.candidate-prose p:last-child {
+  margin-bottom: 0;
+}

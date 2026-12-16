@@ -115,6 +115,8 @@ export interface AskDeps {
   emit: (event: ServerEvent) => void;
   /** Tells the status that the agent waits for the person to trust the folder. */
   needsTrust: () => void;
+  /** A thread got an answer: harvest may take it in later. */
+  moved?: (source: string) => void;
 }
 
 /**
@@ -328,6 +330,7 @@ export class AskService {
     thread.state = 'answered';
     this.#unfollow(id);
     await this.#save(thread);
+    this.#deps.moved?.(`thread:${id}`);
   }
 
   async #sessionChanged(session: Session): Promise<void> {

@@ -34,6 +34,7 @@ function App() {
   const [reading, setReading] = useState(new Map<string, string>());
   const [dialogues, setDialogues] = useState(new Map<string, DialogueView>());
   const [courseVersion, setCourseVersion] = useState(0);
+  const [harvestVersion, setHarvestVersion] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -78,6 +79,7 @@ function App() {
         if (event.type === 'status') setStatus(event.status);
         else if (event.type === 'thread') putThread(event.thread);
         else if (event.type === 'dialogue') putDialogue(event.dialogue);
+        else if (event.type === 'harvest') setHarvestVersion((v) => v + 1);
         else if (event.type === 'reading') {
           setReading((old) => new Map(old).set(event.thread, event.summary));
         } else if (event.type === 'course-changed') {
@@ -110,13 +112,25 @@ function App() {
             dialogues,
             reading,
             courseVersion,
+            harvestVersion,
             setProgress: (progress) =>
               setLoaded((old) => (old === undefined ? old : { ...old, progress })),
             setStatus,
             putThread,
             putDialogue,
           },
-    [loaded, status, online, threads, dialogues, reading, courseVersion, putThread, putDialogue],
+    [
+      loaded,
+      status,
+      online,
+      threads,
+      dialogues,
+      reading,
+      courseVersion,
+      harvestVersion,
+      putThread,
+      putDialogue,
+    ],
   );
 
   useEffect(() => {

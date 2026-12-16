@@ -4,6 +4,7 @@ import { api } from '../api';
 import { ChevronDown, Logo, Moon, Search, Sun } from '../icons';
 import { lessonPath, navigate, onLink } from '../router';
 import { currentTrack, useApp } from '../state';
+import { AskedDrawer } from './AskedDrawer';
 
 function useTheme(): [boolean, () => void] {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
@@ -215,6 +216,7 @@ export function AgentPill() {
 export function Header({ withCourse }: { withCourse: boolean }) {
   const app = useApp();
   const [dark, toggle] = useTheme();
+  const [asked, setAsked] = useState(false);
   return (
     <header class="header">
       <a class="brand" href="/" onClick={onLink('/')}>
@@ -230,6 +232,11 @@ export function Header({ withCourse }: { withCourse: boolean }) {
       {withCourse && <TrackSwitcher />}
       <div class="spacer" />
       {withCourse && <SearchBox />}
+      {withCourse && (
+        <button type="button" class="btn" aria-expanded={asked} onClick={() => setAsked(true)}>
+          What I asked
+        </button>
+      )}
       <AgentPill />
       <button
         type="button"
@@ -239,6 +246,7 @@ export function Header({ withCourse }: { withCourse: boolean }) {
       >
         {dark ? <Sun /> : <Moon />}
       </button>
+      {asked && <AskedDrawer onClose={() => setAsked(false)} />}
     </header>
   );
 }

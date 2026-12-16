@@ -98,6 +98,8 @@ export interface DialogueDeps {
   store: LearnerStore;
   emit: (event: ServerEvent) => void;
   needsTrust: () => void;
+  /** The dialogue moved, or ended: harvest takes it in later, or now. */
+  moved?: (source: string, ended: boolean) => void;
 }
 
 /**
@@ -311,6 +313,7 @@ export class DialogueService {
     if (input.threads.length > 0) dialogue.threads = input.threads;
     dialogue.state = 'waiting';
     await this.#save(dialogue);
+    this.#deps.moved?.(`dialogue:${outcome}`, false);
   }
 
   async #wrappedUp(key: string | undefined, input: WrapUp): Promise<void> {
@@ -327,6 +330,7 @@ export class DialogueService {
     this.#pending.delete(outcome);
     this.#unfollow(outcome);
     await this.#save(dialogue);
+    this.#deps.moved?.(`dialogue:${outcome}`, true);
   }
 
   #follow(outcome: string): void {
