@@ -51,8 +51,11 @@ The server's only entry point: it checks the name and nothing else.
 ```
 
 - **Write for a developer new to this code**, not new to programming:
-  short paragraphs, one idea each, concrete, the *why* along with the
-  *what*. Every paragraph can be asked about: keep each self-contained
+  concrete, one idea per paragraph, the *why* along with the *what*.
+  - Short sentences that still carry the whole point.
+  - Everyday words; a term of the project is explained the first time it
+    appears, or named with `:ref` to its map entity.
+  - Paragraphs of at most about three sentences. Every paragraph can be asked about: keep each self-contained
   enough to be a good question's context.
 - **Name map entities** with `:ref[words]{to=<id>}`: the agent answering a
   question is told, and reviewed QnA on them shows first.
