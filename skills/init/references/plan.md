@@ -140,7 +140,22 @@ code. A lesson is 5 to 15 minutes; one outcome may take one to three.
 about), diagram, code tour, stepper, predict, self-check (choice, order,
 match), find-in-code, and a dialogue per outcome (the agent leads it on the
 outcome's evidence: plan one where talking it through helps, typically at
-the end of the outcome's last lesson). A form the runtime does not draw is
+the end of the outcome's last lesson).
+
+**A custom widget** is the escape hatch, for what the learner must
+manipulate to understand and no form above can show (a hash ring whose
+nodes they move, a scheduler whose clock they step, a state machine they
+drive). Plan one only with its reason, naming the forms that do not fit
+and why:
+
+```markdown
+- widget {id=hash-ring}: move a node, see which keys move — a stepper
+  plays one fixed sequence, and the point is what the learner's own move
+  changes.
+```
+
+A widget costs a build, a check and a review, and its code is
+maintained with the course: most lessons need none. A form the runtime does not draw is
 written as prose in the lesson, with a note for a later build to replace it
 (see `build.md`).
 

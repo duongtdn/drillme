@@ -13,6 +13,7 @@ import { cachedDrift } from '../course/drift.js';
 import { renderLesson } from '../course/lesson.js';
 import { type Course, FORMAT, loadCourse } from '../course/load.js';
 import { courseView, searchIndex } from '../course/view.js';
+import { BRIDGE_JS, readWidgetFile, WIDGET_HEADERS } from '../course/widget.js';
 import { Harvest } from '../learner/harvest.js';
 import { LearnerStore } from '../learner/store.js';
 import type {
@@ -22,6 +23,7 @@ import type {
   ProseBlock,
   ServerEvent,
   StatusView,
+  WidgetBlock,
 } from '../shared/types.js';
 import { AskRefused, AskService, MOST_QUESTION } from './ask.js';
 import { channel } from './channel.js';
@@ -295,12 +297,13 @@ export async function serve(options: ServeOptions): Promise<Served> {
     if (body.data.thread === undefined) {
       const view = await renderLesson(course, lesson);
       const block = view.blocks.find(
-        (b): b is ProseBlock | CheckBlock | FindBlock =>
+        (b): b is ProseBlock | CheckBlock | FindBlock | WidgetBlock =>
           b.id === body.data.block &&
           (b.kind === 'prose' ||
             b.kind === 'predict' ||
             b.kind === 'self-check' ||
-            b.kind === 'find-in-code'),
+            b.kind === 'find-in-code' ||
+            b.kind === 'widget'),
       );
       if (block === undefined) return reply.code(404).send({ error: 'no-block' });
       paragraph = block.text;
@@ -423,6 +426,23 @@ export async function serve(options: ServeOptions): Promise<Served> {
       clearInterval(beat);
       listeners.delete(send);
     });
+  });
+
+  // Custom widgets: their own files, sandboxed by their headers too (the frame
+  // already is), with the bridge they load. Read without the token: a
+  // sandboxed frame has none, and these are course files.
+  app.get('/drillme-widget.js', async (_request, reply) =>
+    reply
+      .type('text/javascript; charset=utf-8')
+      .header('cache-control', 'no-cache')
+      .header('x-content-type-options', 'nosniff')
+      .send(BRIDGE_JS),
+  );
+  app.get('/widgets/*', async (request, reply) => {
+    const path = decodeURIComponent((request.raw.url ?? '/').split('?')[0] ?? '/');
+    const found = await readWidgetFile(course.folder, path);
+    if (found === undefined) return reply.code(404).send();
+    return reply.type(found.type).headers(WIDGET_HEADERS).send(found.body);
   });
 
   // The built web: its files, and its page for any other path.

@@ -12,6 +12,9 @@ Usage:
   drillme course <step> [--dir <project>]   The steps that make a course (drillme course --help).
   drillme harvest <step> [--dir <project>]  What a learner's questions give the course
                                             (drillme harvest --help).
+  drillme widget check <id> [--lesson <id>] [--json] [--dir <project>]
+                                            Check a custom widget: its files, then a run in a
+                                            headless Chrome (when one is found) with its check.json.
 
   --dir     The folder that holds drillme/ (default: the current folder).
   --port    The port to serve on, on 127.0.0.1 (default 4320; 0 for any free one).
@@ -34,6 +37,10 @@ export async function main(argv: string[]): Promise<number> {
   if (argv[0] === 'harvest') {
     const { harvestCommand } = await import('./learner/cli.js');
     return harvestCommand(argv.slice(1));
+  }
+  if (argv[0] === 'widget') {
+    const { widgetCommand } = await import('./authoring/widget-check.js');
+    return widgetCommand(argv.slice(1));
   }
   let parsed: ReturnType<typeof parse>;
   function parse() {

@@ -215,6 +215,25 @@ export interface DialogueBlock {
   problem?: string;
 }
 
+/** A custom widget: its own page in a sandboxed frame, with the lesson's data. */
+export interface WidgetBlock {
+  kind: 'widget';
+  id: string;
+  /** The widget's folder name, under `drillme/widgets/`. */
+  widget: string;
+  title: string;
+  titleHtml: string;
+  /** Its page, with a version that changes with its files. */
+  src: string;
+  /** The JSON in the directive: what the widget starts from. */
+  data: unknown;
+  captionHtml: string;
+  /** The widget, in words, for the agent. */
+  text: string;
+  refs: string[];
+  problem?: string;
+}
+
 export interface UnsupportedBlock {
   kind: 'unsupported';
   id: string;
@@ -231,6 +250,7 @@ export type Block =
   | CheckBlock
   | FindBlock
   | DialogueBlock
+  | WidgetBlock
   | UnsupportedBlock;
 
 export interface LessonView {

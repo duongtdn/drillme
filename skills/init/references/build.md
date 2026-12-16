@@ -146,6 +146,18 @@ The server's only entry point: it checks the name and nothing else.
   :::
   ```
 
+- **A custom widget**, only where the activities plan one with its reason
+  (`plan.md`). Write it, then check it, as "A custom widget" below says.
+
+  ````markdown
+  :::widget[Move a node, see which keys move]{id=hash-ring}
+  ```json
+  { "nodes": ["a", "b", "c"], "keys": 12 }
+  ```
+  Each key belongs to the first node clockwise: :ref[the ring]{to=unit.ring}.
+  :::
+  ````
+
 - **A form the runtime does not draw** (`course check` warns) is written
   as prose that does the same job as well as text can, preceded by a
   comment for a later build:
@@ -154,6 +166,76 @@ The server's only entry point: it checks the name and nothing else.
   and meet each misconception head on or with a question that leads the
   reader to see it.
 - `minutes`: an honest reading time.
+
+## A custom widget
+
+A widget is a folder, `drillme/widgets/<id>/`, whose `index.html` the page
+shows in a **sandboxed frame**: its scripts run, but it has no origin of
+its own and no network. It cannot reach the page, the agent or anything
+online: bundle everything it needs (no CDN, no fetch), in at most 512 KB.
+Plain HTML, CSS and JavaScript; an SVG drawing is often enough.
+
+Its page loads the bridge, then talks only through `window.drillme`:
+
+```html
+<script src="/drillme-widget.js"></script>
+<script>
+  drillme.start((data) => {          // the JSON of the directive
+    draw(data);
+    drillme.ready();                 // drawn and answering input: say so
+  });
+  // on a move the lesson cares about:
+  drillme.emit('moved', { node: 'b', keysMoved: 3 });   // for its checks
+  // a button "Ask about this state":
+  drillme.ask('Why did only these keys move?', { nodes, owner });
+</script>
+```
+
+- **Theme:** the page's CSS variables are set on the widget's root, and
+  follow the light and dark themes: use `var(--text)`, `var(--surface)`,
+  `var(--surface-2)`, `var(--border)`, `var(--muted)`, `var(--mint)`,
+  `var(--mint-text)`, `var(--font)`, `var(--mono)`; never fixed colors.
+- **Size:** the frame takes the widget's height; keep it under 600 px and
+  fluid in width (the column is about 760 px, less on a phone).
+- **Accessible:** real buttons, keyboard as well as the mouse, text for
+  what color shows.
+- **`ask`** opens Ask under the widget, with the learner's words and the
+  state you pass: offer it where a learner would wonder why.
+
+Every widget has a **`check.json`**: the steps that show it responds as
+the lesson says, played in its frame.
+
+```json
+{ "steps": [
+  { "click": "#node-b" },
+  { "drag": ["#node-b", 60, 0] },
+  { "expect": { "event": "moved", "detail": { "node": "b" } } },
+  { "expect": { "text": ["#moved", "3 keys"] } },
+  { "shot": "after-move" }
+] }
+```
+
+Steps: `click`, `fill` [selector, text], `press` (a key), `drag`
+[selector, dx, dy], `wait` (ms), `expect` an `event` (with a `detail` it
+must hold) or a `text` [selector, what it contains], `shot` (a
+screenshot). `data` (optional) replaces the lesson's data.
+
+Then:
+
+1. `"${CLAUDE_PLUGIN_ROOT}/scripts/drillme" widget check <id>`: the files
+   (the bridge, no outside address, the size, a `check.json`), then a run
+   in a headless Chrome when one is on the machine: ready within five
+   seconds, no script error, every step passing; screenshots in
+   `drillme/.work/widgets/<id>/` (first, each `shot`, last, dark). Fix
+   until it passes. No browser: say the run was skipped, and that
+   `DRILLME_CHROME` can name one.
+2. Hand the widget to the `widget-checker` subagent *(Claude Code: the
+   `widget-checker` subagent)* with only its id, the lesson file, and the
+   activity's line from the plan. It looks at the screenshots and judges
+   whether the widget shows what the activity says. Apply its findings,
+   then check again.
+3. It is then reviewed with its lesson (`gates.md`): team, the maintainer
+   tries it on the page.
 
 ## The server
 

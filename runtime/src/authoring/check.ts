@@ -4,6 +4,7 @@ import { AnchorProblem, resolveAnchor } from '../course/anchors.js';
 import { courseDrift } from '../course/drift.js';
 import { renderLesson } from '../course/lesson.js';
 import type { Course } from '../course/load.js';
+import { widgetProblems } from '../course/widget.js';
 
 export interface Finding {
   level: 'error' | 'warning' | 'note';
@@ -14,6 +15,7 @@ export interface Finding {
 
 /** Directives the runtime draws; any other shows as a notice in its place. */
 export const DRAWN = new Set([
+  'widget',
   'diagram',
   'code-tour',
   'stepper',
@@ -62,6 +64,7 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
     }
   }
 
+  const used = new Set<string>();
   for (const lesson of course.lessons.values()) {
     const view = await renderLesson(course, lesson);
     for (const block of view.blocks) {
@@ -157,8 +160,10 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
         block.kind === 'predict' ||
         block.kind === 'self-check' ||
         block.kind === 'find-in-code' ||
-        block.kind === 'dialogue'
+        block.kind === 'dialogue' ||
+        block.kind === 'widget'
       ) {
+        if (block.kind === 'widget' && block.widget !== '') used.add(block.widget);
         if (block.problem !== undefined) {
           findings.push({
             level: 'error',
@@ -173,6 +178,30 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
           message: `:::${block.name} is not drawn by this runtime: the page shows a notice in its place.`,
         });
       }
+    }
+  }
+
+  for (const widget of [...used].sort()) {
+    for (const problem of await widgetProblems(course.folder, widget)) {
+      if (problem.startsWith('No widget folder')) continue; // The lesson's own problem says so.
+      findings.push({ level: 'error', where: `widgets/${widget}`, message: problem });
+    }
+  }
+  let folders: string[] = [];
+  try {
+    folders = (await readdir(join(course.folder, 'widgets'), { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+  } catch {
+    // No widgets.
+  }
+  for (const folder of folders.sort()) {
+    if (!used.has(folder)) {
+      findings.push({
+        level: 'note',
+        where: `widgets/${folder}`,
+        message: 'no lesson shows this widget.',
+      });
     }
   }
 

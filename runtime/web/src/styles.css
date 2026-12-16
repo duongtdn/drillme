@@ -1580,3 +1580,17 @@ h3.block-heading {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+.widget-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  transition: opacity 0.2s;
+}
+.widget-frame.loading {
+  opacity: 0.4;
+}
+.widget-caption {
+  margin-top: 12px;
+}

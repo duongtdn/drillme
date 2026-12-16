@@ -9,6 +9,7 @@ import { DialogueCard, FindInCode } from './agentForms';
 import { Code, CodeTour, Diagram, Heading, Unsupported } from './blocks';
 import { Check, Stepper } from './forms';
 import { Sidebar } from './Sidebar';
+import { Widget } from './Widget';
 
 const html = (value: string) => ({ dangerouslySetInnerHTML: { __html: value } });
 
@@ -316,6 +317,8 @@ export function LessonPage({ id }: { id: string }) {
                     return <FindInCode key={block.id} lesson={id} block={block} />;
                   case 'dialogue':
                     return <DialogueCard key={block.id} lesson={id} block={block} />;
+                  case 'widget':
+                    return <Widget key={block.id} lesson={id} block={block} qna={shown.qna} />;
                   default:
                     return <Unsupported key={block.id} block={block} />;
                 }

@@ -216,6 +216,34 @@ Nothing is saved.
   The content is a short introduction.
 - Any other directive shows a notice in its place.
 
+
+### Custom widgets
+
+A lesson form for what no other form can show: `drillme/widgets/<id>/`,
+with an `index.html` that loads the runtime's bridge
+(`<script src="/drillme-widget.js">`) and a `check.json`, shown in a
+lesson by:
+
+````markdown
+:::widget[Move a node, see which keys move]{id=hash-ring}
+```json
+{ "nodes": ["a", "b", "c"], "keys": 12 }
+```
+What the lesson says under it.
+:::
+````
+
+- The page shows it in a sandboxed frame (scripts only, no origin of its
+  own, no network; the same policy is sent as its headers): it cannot
+  reach the page, the agent or the network. Its files: HTML, JavaScript,
+  CSS, JSON, SVG, PNG, JPEG, WebP, WOFF2; 512 KB in all.
+- `window.drillme`: `start(fn)` gives the JSON (and sets the page's theme
+  as CSS variables), `ready()`, `ask(text, state)` opens Ask under it,
+  `emit(name, detail)` for its checks.
+- `check.json`: `{ "data"?: …, "steps": [...] }`, played by
+  `drillme widget check <id>` in a headless Chrome; `drillme course check`
+  checks its files.
+
 ## QnA
 
 ```yaml

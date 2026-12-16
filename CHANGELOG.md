@@ -26,6 +26,13 @@ versions follow semver and stay `0.x` until 1.0.
   names what was edited by hand), `building`, `size` (the survey split into
   units of comparable weight), `check` (anchors, references, diagrams and
   code tours of every lesson) and `ignore`.
+- Custom widgets. A lesson may show a widget of its own
+  (`:::widget{id=…}`, `drillme/widgets/<id>/`) where no other form can,
+  with the plan's reason: it runs in a sandboxed frame with no network and
+  no reach into the page, gets the lesson's data and the theme, and may
+  open Ask. `drillme widget check <id>` checks its files and plays its
+  `check.json` in a headless Chrome, with screenshots; the
+  `widget-checker` subagent judges it shows what the lesson says.
 - Plan. `/drillme:plan` changes what the course teaches: with a goal it
   adds a track (in solo mode a track is never replaced); without one it
   asks what changed, to add, drop, reorder or reshape outcomes, and writes

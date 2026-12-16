@@ -18,11 +18,13 @@ import type {
   QnaView,
   StepperBlock,
   TourStop,
+  WidgetBlock,
 } from '../shared/types.js';
 import { AnchorProblem, findAnchor, resolveAnchor } from './anchors.js';
 import { buildDiagram, neighbourhood } from './diagram.js';
 import { highlight, languageOf } from './highlight.js';
 import type { Course, Lesson, Qna } from './load.js';
+import { WIDGET_ID, widgetFiles, widgetVersion } from './widget.js';
 
 type Directive = Extract<
   RootContent,
@@ -336,6 +338,55 @@ function dialogue(course: Course, node: Directive, id: string): DialogueBlock {
   return block;
 }
 
+/** A custom widget: its page, the JSON it starts from, and what the lesson says of it. */
+async function widget(course: Course, node: Directive, id: string): Promise<WidgetBlock> {
+  const refs: string[] = [];
+  const { titleHtml, title, rest } = titled(node, refs);
+  const name = node.attributes?.id ?? '';
+  const json = rest.find((child) => child.type === 'code' && (child.lang ?? 'json') === 'json');
+  const caption = render(rest.filter((child) => child !== json));
+  refs.push(...caption.refs);
+  const block: WidgetBlock = {
+    kind: 'widget',
+    id,
+    widget: name,
+    title,
+    titleHtml,
+    src: '',
+    data: null,
+    captionHtml: caption.html,
+    text: '',
+    refs: [],
+  };
+  if (json?.type === 'code' && json.value.trim() !== '') {
+    try {
+      block.data = JSON.parse(json.value);
+    } catch (error) {
+      block.problem = `Its data is not valid JSON: ${(error as Error).message}.`;
+    }
+  }
+  if (!WIDGET_ID.test(name)) {
+    block.problem = 'It names no widget: add `{id=<folder under drillme/widgets/>}`.';
+  } else {
+    const files = await widgetFiles(course.folder, name);
+    if (!files.includes('index.html')) {
+      block.problem = `No widget page drillme/widgets/${name}/index.html.`;
+    } else {
+      block.src = `/widgets/${name}/index.html?v=${await widgetVersion(course.folder, name)}`;
+    }
+  }
+  const said = textOf({ type: 'root', children: rest.filter((child) => child !== json) });
+  block.text = [
+    `An interactive widget: ${title || name}.`,
+    said === '' ? '' : `What the lesson says of it: ${said}`,
+    block.data === null ? '' : `It starts from: ${JSON.stringify(block.data).slice(0, 1500)}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  block.refs = [...new Set(refs)];
+  return block;
+}
+
 /** Markdown from the agent or a QnA file, as safe HTML. */
 export function renderMarkdown(markdown: string): string {
   return render(parser.parse(markdown).children).html;
@@ -403,6 +454,8 @@ export async function renderLesson(course: Course, lesson: Lesson): Promise<Less
           blocks.push(await findInCode(course, node, nextId()));
         } else if (node.name === 'dialogue') {
           blocks.push(dialogue(course, node, nextId()));
+        } else if (node.name === 'widget') {
+          blocks.push(await widget(course, node, nextId()));
         } else {
           blocks.push({ kind: 'unsupported', id: nextId(), name: node.name });
         }
