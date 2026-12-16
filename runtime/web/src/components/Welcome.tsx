@@ -34,6 +34,9 @@ export function Welcome() {
     course.project,
     course.mode === 'team' ? 'team course' : 'your course',
     course.updatedAt === undefined ? undefined : `updated ${course.updatedAt}`,
+    ...Object.entries(course.behind ?? {}).map(
+      ([repo, commits]) => `${repo} ${commits} commit${commits > 1 ? 's' : ''} ahead of the course`,
+    ),
   ].filter(Boolean);
 
   return (

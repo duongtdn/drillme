@@ -60,13 +60,49 @@ function Banner({ lesson }: { lesson: LessonView | undefined }) {
   }
   if (lesson !== undefined && lessonState(lesson.meta, app.progress) === 'changed') {
     const read = app.progress.lessons[lesson.meta.id]?.read;
+    const day = read?.slice(0, 10) ?? '';
+    const since = (lesson.meta.changes ?? []).filter((change) => change.at >= day);
     return (
       <div class="banner mint" role="status">
         <Changed size={18} color="var(--mint-text)" />
         <div>
           <b>Changed since you read it</b>
-          {read === undefined ? '.' : ` on ${new Date(read).toLocaleDateString()}.`} Reading it to
-          the end marks it read again.
+          {read === undefined ? '.' : ` on ${new Date(read).toLocaleDateString()}.`}
+          {since.length > 0 && (
+            <ul class="changes">
+              {since.map((change) => (
+                <li key={`${change.at}${change.what}`}>
+                  <span class="muted">{change.at}</span> {change.what}
+                </li>
+              ))}
+            </ul>
+          )}
+          {since.length === 0 && ' Reading it to the end marks it read again.'}
+        </div>
+        <button
+          type="button"
+          class="btn"
+          onClick={() =>
+            api
+              .mark(lesson.meta.id, 'read', lesson.meta.version)
+              .then(app.setProgress, () => undefined)
+          }
+        >
+          Mark as read again
+        </button>
+      </div>
+    );
+  }
+  if (lesson?.drift !== undefined) {
+    return (
+      <div class="banner plain" role="status">
+        <Info size={18} color="var(--muted)" />
+        <div>
+          <b>The code this lesson rests on changed since it was written</b> (
+          {lesson.drift.commits > 0
+            ? `${lesson.drift.commits} commit${lesson.drift.commits > 1 ? 's' : ''}, `
+            : 'uncommitted changes, '}
+          {lesson.drift.paths.join(', ')}): parts may be out of date. The code shown is today's.
         </div>
       </div>
     );

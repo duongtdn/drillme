@@ -20,6 +20,8 @@ export interface LessonMeta {
   version?: string;
   minutes?: number;
   repos: string[];
+  /** What changed for a learner, newest first, as update wrote it. */
+  changes?: { at: string; what: string }[];
 }
 
 export interface OutcomeView {
@@ -55,6 +57,8 @@ export interface CourseView {
   lessons: Record<string, LessonMeta>;
   /** The lesson being written now, when a build runs. */
   building?: string;
+  /** Commits each repository moved since the build, when it did. */
+  behind?: Record<string, number>;
 }
 
 export interface QnaView {
@@ -235,6 +239,8 @@ export interface LessonView {
   outcomes: OutcomeView[];
   blocks: Block[];
   qna: QnaView[];
+  /** The code it names changed since the course was built: its prose may be out of date. */
+  drift?: { commits: number; paths: string[] };
 }
 
 export interface LessonProgress {

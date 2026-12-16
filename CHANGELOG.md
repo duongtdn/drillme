@@ -26,6 +26,13 @@ versions follow semver and stay `0.x` until 1.0.
   names what was edited by hand), `building`, `size` (the survey split into
   units of comparable weight), `check` (anchors, references, diagrams and
   code tours of every lesson) and `ignore`.
+- Update. `/drillme:update` brings a course up to date with the code
+  that moved since it was built, and folds in learners' notes from the
+  inbox: map, then plan, then lessons, reviewing only what changed. A
+  lesson tells the learner who read it what changed (`changes`). A lesson
+  whose code moved says so on the page, and `drillme course check` lists
+  it; `drillme course changes` shows what the moves reach, and `drillme
+  course updated` records the update.
 - Harvest. Some quiet minutes after a question is answered, or when a
   dialogue wraps up, an agent rewrites what is worth keeping: a QnA
   checked against the code, a common mix-up, a lesson gap. "What I asked"

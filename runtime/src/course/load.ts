@@ -58,6 +58,12 @@ export interface Track {
   groups: { title: string; outcomes: string[] }[];
 }
 
+export interface LessonChange {
+  /** The day, YYYY-MM-DD. */
+  at: string;
+  what: string;
+}
+
 export interface Lesson {
   id: string;
   title: string;
@@ -67,12 +73,16 @@ export interface Lesson {
   body: string;
   version: string;
   file: string;
+  /** What changed for a learner, newest first: written by update. */
+  changes: LessonChange[];
 }
 
 export interface Qna {
   id: string;
   question: string;
   refs: string[];
+  /** The code its answer rests on, `entity#symbol`, when it was harvested. */
+  anchors: string[];
   body: string;
 }
 
@@ -108,6 +118,25 @@ export interface Course {
   qna: Qna[];
   /** What is wrong with the folder, in words for whoever maintains the course. */
   problems: string[];
+}
+
+/** A lesson's `changes`: `{ at, what }` entries, the day as YYYY-MM-DD, newest first. */
+function changesOf(value: unknown): LessonChange[] {
+  if (!Array.isArray(value)) return [];
+  const changes: LessonChange[] = [];
+  for (const entry of value) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const { at, what } = entry as { at?: unknown; what?: unknown };
+    const day =
+      at instanceof Date
+        ? at.toISOString().slice(0, 10)
+        : typeof at === 'string'
+          ? at.slice(0, 10)
+          : undefined;
+    if (day === undefined || typeof what !== 'string' || what.trim() === '') continue;
+    changes.push({ at: day, what: what.trim() });
+  }
+  return changes.sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /** The text of a `## Name` section, up to the next heading of its level. */
@@ -387,6 +416,7 @@ export async function loadCourse(root: string): Promise<Course> {
       body,
       version: createHash('sha256').update(text).digest('hex').slice(0, 16),
       file: where(file),
+      changes: changesOf(data.changes),
     };
     const minutes = num(data.minutes);
     if (minutes !== undefined) lesson.minutes = minutes;
@@ -405,7 +435,7 @@ export async function loadCourse(root: string): Promise<Course> {
       problems.push(`${where(file)}: no \`question\`; skipped.`);
       continue;
     }
-    qna.push({ id, question, refs: strList(data.refs), body });
+    qna.push({ id, question, refs: strList(data.refs), anchors: strList(data.anchors), body });
   }
 
   // References that lead nowhere.

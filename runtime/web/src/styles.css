@@ -1532,3 +1532,10 @@ h3.block-heading {
 .candidate-prose p:last-child {
   margin-bottom: 0;
 }
+.banner .changes {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.banner .changes li {
+  margin: 2px 0;
+}

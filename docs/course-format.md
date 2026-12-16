@@ -169,6 +169,12 @@ Nothing is saved.
 :::
 ```
 
+- `changes` (optional, written by update): what changed for a learner,
+  `- { at: YYYY-MM-DD, what: "…" }`, newest first. A learner who read the
+  lesson before an entry sees the entries since, on the lesson.
+- A lesson whose anchored code changed since the build (`sha` in
+  `state.json`, the working tree included) says so on the page, and
+  `drillme course check` lists it: `/drillme:update` brings it up to date.
 - Every paragraph, list, quote or table can be asked about. `:ref[text]{to=id}`
   names a map entity in it: the agent is told, and reviewed QnA on that
   entity is offered first.

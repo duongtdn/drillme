@@ -454,5 +454,6 @@ export function metaOf(course: Course, lesson: Lesson) {
     repos: reposOf(course, lesson.refs),
   };
   if (lesson.minutes !== undefined) meta.minutes = lesson.minutes;
+  if (lesson.changes.length > 0) meta.changes = lesson.changes;
   return meta;
 }

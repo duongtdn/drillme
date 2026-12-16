@@ -9,6 +9,7 @@ import { cockpitFastify } from '@duongtdn/agent-cockpit/fastify';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AgentRow } from '../agents.js';
+import { cachedDrift } from '../course/drift.js';
 import { renderLesson } from '../course/lesson.js';
 import { type Course, FORMAT, loadCourse } from '../course/load.js';
 import { courseView, searchIndex } from '../course/view.js';
@@ -207,7 +208,13 @@ export async function serve(options: ServeOptions): Promise<Served> {
 
   app.get('/api/course', async (request, reply) => {
     if (!guard(request, reply)) return;
-    return courseView(course);
+    const view = courseView(course);
+    const drift = await cachedDrift(course);
+    const behind = Object.fromEntries(
+      drift.repos.filter((r) => r.commits > 0).map((r) => [r.name, r.commits]),
+    );
+    if (Object.keys(behind).length > 0) view.behind = behind;
+    return view;
   });
 
   app.get('/api/search', async (request, reply) => {
@@ -219,7 +226,20 @@ export async function serve(options: ServeOptions): Promise<Served> {
     if (!guard(request, reply)) return;
     const lesson = course.lessons.get(request.params.id);
     if (lesson === undefined) return reply.code(404).send({ error: 'no-lesson' });
-    return renderLesson(course, lesson);
+    const view = await renderLesson(course, lesson);
+    const drift = await cachedDrift(course);
+    const touched = drift.lessons.find((l) => l.id === lesson.id);
+    if (touched !== undefined) {
+      const paths = drift.entities
+        .filter((e) => touched.entities.includes(e.id))
+        .flatMap((e) => e.paths);
+      const repos = new Set(paths.map((p) => p.split('/')[0]));
+      view.drift = {
+        commits: drift.repos.filter((r) => repos.has(r.name)).reduce((n, r) => n + r.commits, 0),
+        paths: [...new Set(paths)],
+      };
+    }
+    return view;
   });
 
   app.get<{ Params: { id: string } }>('/api/lessons/:id/threads', async (request, reply) => {

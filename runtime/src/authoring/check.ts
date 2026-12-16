@@ -1,6 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { AnchorProblem, resolveAnchor } from '../course/anchors.js';
+import { courseDrift } from '../course/drift.js';
 import { renderLesson } from '../course/lesson.js';
 import type { Course } from '../course/load.js';
 
@@ -200,6 +201,17 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
     if (outcome.lessons.length === 0) {
       findings.push({ level: 'note', where: outcome.id, message: 'lists no lesson yet.' });
     }
+  }
+  const drift = await courseDrift(course);
+  for (const lesson of drift.lessons) {
+    const paths = drift.entities
+      .filter((e) => lesson.entities.includes(e.id))
+      .flatMap((e) => e.paths);
+    findings.push({
+      level: 'note',
+      where: lesson.file,
+      message: `the code it names changed since the build (${[...new Set(paths)].join(', ')}): run /drillme:update.`,
+    });
   }
   let inbox: string[] = [];
   try {

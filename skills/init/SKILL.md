@@ -51,6 +51,8 @@ Run `course status`.
   forms the runtime now draws**, name those lessons and ask whether to
   rebuild them (`references/build.md`, "Rebuilding planned forms"; solo:
   rebuild without asking).
+  If it says the code a lesson names changed since the build, or that
+  learners' notes wait in the inbox, say so and suggest `/drillme:update`.
   First, for every approved layer the status names as **edited since**
   (the maintainer edited files by hand between runs), name the files and
   ask: *accept the edits* (run `course stage <stage> approved` again) or

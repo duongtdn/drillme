@@ -27,3 +27,7 @@ Arguments: `$ARGUMENTS`
    the coding agent and whether it trusts this folder).
 4. Say it runs until stopped, and how: it stops with the session, or by
    stopping that background shell.
+5. Run `"${CLAUDE_PLUGIN_ROOT}/scripts/drillme" course check`: if it says
+   the code a lesson names changed since the build, or that learners'
+   notes wait in the inbox, say so in one line and suggest
+   `/drillme:update`.

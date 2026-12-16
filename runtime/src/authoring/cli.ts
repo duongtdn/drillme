@@ -1,6 +1,8 @@
 import { access } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { courseDrift } from '../course/drift.js';
+import { splitFrontmatter, str, strList } from '../course/frontmatter.js';
 import { loadCourse } from '../course/load.js';
 import { checkCourse, type Finding } from './check.js';
 import { ignorePrivate } from './ignore.js';
@@ -37,11 +39,41 @@ Usage:
   drillme course building <lesson>|none   The lesson being written now; the page says so.
   drillme course size [--json]            The project's size, and the survey split into units.
   drillme course check [--json]           What is wrong: problems, anchors, lessons.
+  drillme course changes [--json]         What the code's moves since the build touch: entities,
+                                          broken anchors, lessons, QnA, outcomes, files no entity
+                                          anchors; and the learners' notes in drillme/inbox/.
+  drillme course updated                  Record the repositories' commits now, and today as the
+                                          course's update: the end of an update.
   drillme course ignore                   Make git ignore drillme/.learner/ and drillme/.work/
                                           (.gitignore in team mode, .git/info/exclude in solo).
 
   --dir   The folder that holds drillme/ (default: the current folder).
 `;
+
+/** The learners' notes waiting in `drillme/inbox/`. */
+export async function inboxNotes(
+  folder: string,
+): Promise<{ file: string; kind: string; refs: string[]; title: string }[]> {
+  const { readdir, readFile } = await import('node:fs/promises');
+  let files: string[] = [];
+  try {
+    files = (await readdir(join(folder, 'inbox'))).filter((f) => f.endsWith('.md')).sort();
+  } catch {
+    return [];
+  }
+  const notes = [];
+  for (const file of files) {
+    const { data, body } = splitFrontmatter(await readFile(join(folder, 'inbox', file), 'utf8'));
+    const title = /^#\s+(.+)$/m.exec(body)?.[1] ?? file;
+    notes.push({
+      file: `drillme/inbox/${file}`,
+      kind: str(data.kind) ?? 'note',
+      refs: strList(data.refs),
+      title,
+    });
+  }
+  return notes;
+}
 
 interface Options {
   dir?: string;
@@ -205,7 +237,7 @@ export async function courseCommand(argv: string[]): Promise<number> {
   const [command, ...rest] = positionals;
   const root = resolve(values.dir ?? '.');
   const hasState = await exists(statePath(root));
-  const needsState = ['status', 'stage', 'building', 'check', 'ignore'];
+  const needsState = ['status', 'stage', 'building', 'check', 'ignore', 'changes', 'updated'];
   if (command !== undefined && needsState.includes(command) && !hasState) {
     console.error(
       'No course here: there is no drillme/state.json. Run `drillme course start` first.',
@@ -288,6 +320,57 @@ export async function courseCommand(argv: string[]): Promise<number> {
       if (values.json) out(JSON.stringify(findings, null, 2));
       else printFindings(findings);
       return findings.some((finding) => finding.level === 'error') ? 1 : 0;
+    }
+    case 'changes': {
+      const course = await loadCourse(root);
+      const drift = await courseDrift(course);
+      const inbox = await inboxNotes(course.folder);
+      if (values.json) {
+        out(JSON.stringify({ ...drift, inbox }, null, 2));
+        return 0;
+      }
+      for (const repo of drift.repos) {
+        out(
+          `${repo.name}: ${repo.commits} commit(s) since ${repo.from.slice(0, 7)}; ${repo.changed.length} file(s) changed, ${repo.added.length} added, ${repo.deleted.length} deleted.`,
+        );
+      }
+      const list = (title: string, items: string[]) => {
+        if (items.length > 0) out(`\n${title}:\n${items.map((i) => `  ${i}`).join('\n')}`);
+      };
+      list(
+        'Entities whose anchored files changed',
+        drift.entities.map(
+          (e) =>
+            `${e.id}: ${e.paths.join(', ')}${e.broken.length > 0 ? ` — broken: ${e.broken.join(', ')}` : ''}`,
+        ),
+      );
+      list(
+        'Lessons that name them',
+        drift.lessons.map((l) => `${l.id} (${l.file}): ${l.entities.join(', ')}`),
+      );
+      list(
+        'QnA that rest on them',
+        drift.qna.map((q) => `${q.id}: ${q.entities.join(', ')}`),
+      );
+      list('Outcomes of those lessons', drift.outcomes);
+      list('Files added that no entity anchors', drift.unmapped);
+      list(
+        'Learners’ notes in drillme/inbox/',
+        inbox.map((n) => `${n.file} — ${n.kind}: ${n.title} (${n.refs.join(', ')})`),
+      );
+      if (drift.entities.length === 0 && drift.unmapped.length === 0 && inbox.length === 0) {
+        out('\nNothing to update: no anchored code moved, no new files, no notes.');
+      }
+      return 0;
+    }
+    case 'updated': {
+      const state = await readRawState(root);
+      await refreshCommits(root, state);
+      state.updatedAt = new Date().toISOString().slice(0, 10);
+      delete state.building;
+      await writeRawState(root, state);
+      out(`Recorded the commits of today's code, and ${state.updatedAt} as the course's update.`);
+      return 0;
     }
     case 'ignore': {
       const state = await readRawState(root);
