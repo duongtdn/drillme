@@ -1,5 +1,4 @@
 ---
-
 name: verifier
 description: Checks the claims of a drillme course draft (map, lesson, QnA) against the project itself, without the draft's reasoning, for /drillme:init, /drillme:plan and /drillme:update in solo mode. Not for direct invocation.
 model: inherit

@@ -93,20 +93,16 @@ Add to each outcome file:
 ## Evidence
 
 Understanding target:
-
 - Events live in memory only (unit.store#add); a restart loses them.
 - The server checks one thing: an event needs a name (unit.server#handle).
 
 Misconceptions to probe:
-
 - "The count is stored on disk": ask what happens on a restart.
 
 Leading questions:
-
 - Where would you add a check that the name is short?
 
 Self-checks (optional):
-
 - Order the steps of recording an event.
 ```
 
@@ -122,7 +118,6 @@ its activities and **the reason for each form**:
 ## Activities
 
 ### lesson.where-events-go — Where does an event go? (8 min)
-
 - prose: the path in two sentences — the reader needs the whole first.
 - diagram {around=unit.store depth=2}: who talks to whom — structure, not time.
 - code tour: unit.server#handle, unit.store#add — the real code is short.

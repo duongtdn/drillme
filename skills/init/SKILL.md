@@ -1,5 +1,4 @@
 ---
-
 name: init
 description: Build an interactive course that teaches this codebase, in drillme/ - a project map, a plan from outcomes to activities, then lessons, one outcome at a time - with the maintainer (team mode) or for a learner on their own (solo mode). Run again to resume where it stopped.
 argument-hint: "[team|solo]"
@@ -38,7 +37,7 @@ paragraph can be asked about and every code stop reads the real code.
   `"${CLAUDE_PLUGIN_ROOT}/scripts/drillme" course <step>` (written `course
   <step>` below) from the project's root. Never edit `drillme/state.json`
   by hand.
-- **Agent-specific parts** are marked _(Claude Code)_; another agent does
+- **Agent-specific parts** are marked *(Claude Code)*; another agent does
   the same with its own means.
 
 ## 0. Where it stands
@@ -56,8 +55,8 @@ Run `course status`.
   learners' notes wait in the inbox, say so and suggest `/drillme:update`.
   First, for every approved layer the status names as **edited since**
   (the maintainer edited files by hand between runs), name the files and
-  ask: _accept the edits_ (run `course stage <stage> approved` again) or
-  _review that layer again_ (set it, and each later approved layer, to
+  ask: *accept the edits* (run `course stage <stage> approved` again) or
+  *review that layer again* (set it, and each later approved layer, to
   `review`, then hold their gates again in order; a later layer's gate is
   short: "does it still fit?"). In solo mode, accept edits without asking
   and say so.
@@ -67,8 +66,8 @@ Run `course status`.
 
 ## 1. A new course
 
-1. **Mode.** If `$ARGUMENTS` names it, use it; otherwise ask _(Claude
-   Code: a choice question)_: "Are you a maintainer of this project, making
+1. **Mode.** If `$ARGUMENTS` names it, use it; otherwise ask *(Claude
+   Code: a choice question)*: "Are you a maintainer of this project, making
    a course for newcomers (**team**), or are you learning it yourself
    (**solo**)?" Never guess it.
 2. **Solo: the learner's intent**, 2–3 short questions, each skippable,
@@ -112,7 +111,7 @@ When every stage is approved (or the user stops), run `course check` and
 `course status`, then tell the user, briefly:
 
 - what was written (folders and counts), and what still waits (lessons not
-  written, findings of the check, claims marked _inferred_);
+  written, findings of the check, claims marked *inferred*);
 - the URL of the course, if the server runs (`/drillme:serve` starts it
   later);
 - a suggested commit message, e.g. `docs(drillme): course map, plan and

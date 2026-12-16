@@ -1,5 +1,4 @@
 ---
-
 name: harvest
 description: Go through what a learner's questions and dialogues in this project's drillme course could give the course (QnA, common mix-ups, lesson gaps), and write the ones the learner chooses into the course.
 disable-model-invocation: true

@@ -1,5 +1,4 @@
 ---
-
 name: plan
 description: Change this project's drillme course when what it should teach changes - add a track for a new goal, or add, drop, reorder or reshape outcomes - and write the lessons that change asks for, reviewing only what changed.
 argument-hint: "[\"<goal>\"]"

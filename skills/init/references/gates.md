@@ -39,15 +39,15 @@ claims against the project, without your reasoning.
    - `intent` — why it is so, what matters, what is meant ("tally is meant
      for short runs"), with the evidence it rests on (a README line, a doc,
      an ADR, a commit message).
-     Only claims a learner would take away; not every sentence.
-2. Hand the file to the verifier _(Claude Code: the `verifier` subagent)_
+   Only claims a learner would take away; not every sentence.
+2. Hand the file to the verifier *(Claude Code: the `verifier` subagent)*
    with only its path; never your drafting notes.
 3. Apply its verdicts:
    - a `code` claim it finds **wrong or unsupported**: revise it against
      its finding and check it again; after two rounds, drop it and list it
      in the report;
    - an `intent` claim whose evidence **says it**: keep it, marked
-     _inferred_ with its evidence — in a lesson
+     *inferred* with its evidence — in a lesson
      `:inferred[the claim]{from="README: …"}`, in the map the entity's text
      says "inferred from …" and stays `provenance: derived`;
    - an `intent` claim whose evidence does not say it: drop it, or weaken it
