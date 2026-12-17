@@ -93,6 +93,8 @@ export interface CodeBlock {
 export interface DiagramNode {
   id: string;
   label: string;
+  /** The label broken to fit the box. */
+  lines: string[];
   kind: string;
   x: number;
   y: number;
@@ -156,6 +158,8 @@ export interface BehaviourNode {
   id: string;
   label: string;
   shape: 'participant' | 'state' | 'action' | 'decision' | 'start' | 'end';
+  /** The label broken to fit the shape. */
+  lines: string[];
   /** The map entity it is, when it is one. */
   entity?: string;
   noteHtml: string;

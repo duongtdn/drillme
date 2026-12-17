@@ -5,7 +5,7 @@ import type {
   BehaviourNode,
   TourStop,
 } from '../../../src/shared/types';
-import { html, StopCode } from './blocks';
+import { html, StopCode, SvgLabel } from './blocks';
 import { along, ease, PLAY_MS, reducedMotion, TRAVEL_MS } from './forms';
 
 type Point = { x: number; y: number };
@@ -441,6 +441,10 @@ interface Marking {
   onPick: (id: string) => void;
 }
 
+/** The first line's baseline, the lines centered in the shape. */
+const firstLine = (node: BehaviourNode) =>
+  node.y + node.height / 2 - ((node.lines?.length ?? 1) - 1) * 8.5 + 4.5;
+
 /** Participants and lifelines; the scenario's messages, those passed drawn, the current one drawing. */
 function SequenceSvg({
   block,
@@ -456,13 +460,25 @@ function SequenceSvg({
     return node === undefined ? 0 : node.x + node.width / 2;
   };
   const now = block.edges.find((e) => e.id === steps[at]);
+  // The call being made shows the callee's activation; its arrow stops at its edge.
+  const activation = now !== undefined && now.from !== now.to && now.style !== 'reply';
+  const ACTIVATION = 10;
+  const pointsOf = (edge: BehaviourEdge, current: boolean) => {
+    const a = edge.points[0];
+    const b = edge.points.at(-1);
+    if (!current || !activation || a === undefined || b === undefined || edge.points.length !== 2) {
+      return edge.points;
+    }
+    const side = b.x > a.x ? -1 : 1;
+    return [a, { x: b.x + (side * ACTIVATION) / 2, y: b.y }];
+  };
   return (
     <>
       {block.nodes.map((node) => (
         // biome-ignore lint/a11y/noStaticElementInteractions: the steps are reached by the buttons below.
         <g
           key={node.id}
-          class={`beh-node participant${picked === node.id ? ' picked' : ''}${hover === node.id ? ' hover' : ''}`}
+          class={`beh-node participant${now !== undefined && (now.from === node.id || now.to === node.id) ? ' involved' : ''}${picked === node.id ? ' picked' : ''}${hover === node.id ? ' hover' : ''}`}
           onMouseEnter={() => onHover(node.id)}
           onMouseLeave={() => onHover(undefined)}
           onClick={() => onPick(node.id)}
@@ -475,17 +491,21 @@ function SequenceSvg({
             y2={block.height}
           />
           <rect x={node.x} y={node.y} width={node.width} height={node.height} rx="8" />
-          <text x={centerX(node.id)} y={node.y + node.height / 2 + 5} text-anchor="middle">
-            {node.label}
-          </text>
+          <SvgLabel
+            lines={node.lines ?? [node.label]}
+            x={centerX(node.id)}
+            y={firstLine(node)}
+            max={node.width - 16}
+            anchor="middle"
+          />
         </g>
       ))}
-      {now !== undefined && now.from !== now.to && now.style !== 'reply' && (
+      {now !== undefined && activation && (
         <rect
           class="activation"
-          x={centerX(now.to) - 5}
+          x={centerX(now.to) - ACTIVATION / 2}
           y={(now.points[0]?.y ?? 0) - 4}
-          width="10"
+          width={ACTIVATION}
           height="28"
           rx="2"
         />
@@ -512,7 +532,7 @@ function SequenceSvg({
             <path class="hit" d={pathOf(edge.points)} />
             <path
               class="line"
-              d={pathOf(edge.points)}
+              d={pathOf(pointsOf(edge, i === at))}
               pathLength={1}
               marker-end={`url(#${edge.style === 'async' ? 'beh-open' : 'beh-arrow'}-${block.id})`}
             />
@@ -611,9 +631,13 @@ function GraphSvg({
               />
             )}
             {node.shape !== 'start' && node.shape !== 'end' && (
-              <text x={cx} y={cy + 5} text-anchor="middle">
-                {node.label}
-              </text>
+              <SvgLabel
+                lines={node.lines ?? [node.label]}
+                x={cx}
+                y={firstLine(node)}
+                max={node.shape === 'decision' ? node.width * 0.6 : node.width - 16}
+                anchor="middle"
+              />
             )}
           </g>
         );

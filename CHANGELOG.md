@@ -36,6 +36,13 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- Diagram labels no longer leave their boxes: a long label breaks into
+  lines and its box grows to hold them (the map's diagrams, and the
+  sequence, state and activity diagrams); a line the font still draws
+  wider is squeezed to fit.
+- A sequence diagram lights, at each step, the participants that take part
+  in it, and the call's arrow stops at the edge of the callee's
+  activation instead of crossing it.
 - An order check's rows can be dragged into place (with the mouse
   anywhere on a row, by touch on its grip): the row lifts and follows the
   pointer, the others glide aside, it settles where dropped, and the page

@@ -889,6 +889,20 @@ h3.block-heading {
   fill: var(--mint);
   stroke: var(--mint);
 }
+.beh-node.participant.involved rect {
+  fill: var(--mint-soft);
+  stroke: var(--mint);
+  stroke-width: 1.5;
+}
+.beh-node.participant.involved text {
+  fill: var(--mint-text);
+  font-weight: 600;
+}
+.beh-node.participant.involved .lifeline {
+  stroke: var(--mint);
+  stroke-dasharray: none;
+  opacity: 0.7;
+}
 .beh-node.now text {
   fill: var(--on-mint);
 }

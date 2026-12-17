@@ -1,9 +1,9 @@
 import dagre from '@dagrejs/dagre';
 import type { DiagramBlock } from '../shared/types.js';
 import type { Course } from './load.js';
+import { linesWidth, textWidth, wrapText } from './text.js';
 
 const NODE_HEIGHT = 56;
-const CHAR_WIDTH = 7.6;
 
 export interface DiagramRequest {
   id: string;
@@ -61,18 +61,20 @@ export function buildDiagram(course: Course, request: DiagramRequest): DiagramBl
     marginy: 8,
   });
   graph.setDefaultEdgeLabel(() => ({}));
+  const labels = new Map<string, string[]>();
   for (const id of present) {
     const entity = course.entities.get(id);
-    const label = entity?.title ?? id;
-    const width = Math.max(120, Math.min(260, label.length * CHAR_WIDTH + 36));
-    graph.setNode(id, { width, height: NODE_HEIGHT });
+    const lines = wrapText(entity?.title ?? id, 260 - 28, 14, true);
+    labels.set(id, lines);
+    const width = Math.max(120, linesWidth(lines, 14, true) + 28);
+    graph.setNode(id, { width, height: NODE_HEIGHT + (lines.length - 1) * 18 });
   }
   const edges: { from: string; to: string; label: string; name: string }[] = [];
   for (const id of present) {
     for (const [index, relation] of (course.entities.get(id)?.relates ?? []).entries()) {
       if (!present.includes(relation.to)) continue;
       const name = `${id}->${relation.to}#${index}`;
-      const labelWidth = relation.relation.length * 6.4;
+      const labelWidth = textWidth(relation.relation, 12);
       graph.setEdge(
         id,
         relation.to,
@@ -96,6 +98,7 @@ export function buildDiagram(course: Course, request: DiagramRequest): DiagramBl
       return {
         id,
         label: entity?.title ?? id,
+        lines: labels.get(id) ?? [entity?.title ?? id],
         kind: entity?.kind ?? '',
         x: node.x - node.width / 2,
         y: node.y - node.height / 2,

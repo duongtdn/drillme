@@ -10,6 +10,7 @@ import type {
   TourStop,
 } from '../shared/types.js';
 import type { Course } from './load.js';
+import { linesWidth, textWidth, wrapText } from './text.js';
 
 /** What the lesson's renderer lends: Markdown to HTML, and an anchor's code. */
 export interface BehaviourTools {
@@ -17,7 +18,9 @@ export interface BehaviourTools {
   code(anchor: string): Promise<TourStop>;
 }
 
-const CHAR_WIDTH = 7.4;
+/** Labels: 13px, a line every 17px. */
+const SIZE = 13;
+const LINE = 17;
 
 /** One directive as written: its name, label, attributes, and the note after it. */
 interface Element {
@@ -85,6 +88,7 @@ export async function behaviour(
     const node: BehaviourNode = {
       id: nodeId,
       label: element.label || entity?.title || nodeId,
+      lines: [],
       shape,
       noteHtml: tools.render(element.note),
       x: 0,
@@ -200,9 +204,14 @@ function laySequence(
   edges: BehaviourEdge[],
   scenarios: BehaviourScenario[],
 ): { width: number; height: number } {
+  // Every head as tall as the tallest, so the lifelines start level.
+  for (const node of nodes) {
+    node.lines = wrapText(node.label, COLUMN - 16 - 24, SIZE, true);
+    node.width = Math.max(96, linesWidth(node.lines, SIZE, true) + 24);
+  }
+  const head = Math.max(HEAD, ...nodes.map((n) => n.lines.length * LINE + 20));
   nodes.forEach((node, i) => {
-    node.width = Math.min(COLUMN - 16, Math.max(96, node.label.length * CHAR_WIDTH + 28));
-    node.height = HEAD;
+    node.height = head;
     node.x = i * COLUMN + (COLUMN - node.width) / 2;
     node.y = 0;
   });
@@ -215,7 +224,7 @@ function laySequence(
     scenario.steps.forEach((step, row) => {
       const edge = edges.find((e) => e.id === step);
       if (edge === undefined) return;
-      const y = HEAD + 36 + row * ROW;
+      const y = head + 36 + row * ROW;
       const a = center(edge.from);
       const b = center(edge.to);
       edge.points =
@@ -233,7 +242,7 @@ function laySequence(
     });
     rows = Math.max(rows, scenario.steps.length);
   }
-  return { width: Math.max(1, nodes.length) * COLUMN, height: HEAD + 36 + rows * ROW + 8 };
+  return { width: Math.max(1, nodes.length) * COLUMN, height: head + 36 + rows * ROW + 8 };
 }
 
 /** States and actions laid out by dagre, the edges routed between them. */
@@ -257,11 +266,16 @@ function layGraph(
       node.width = 22;
       node.height = 22;
     } else if (node.shape === 'decision') {
-      node.width = Math.max(110, node.label.length * CHAR_WIDTH + 56);
-      node.height = 64;
+      // The text's box fits inside the diamond: across/width + down/height <= 1.
+      node.lines = wrapText(node.label, 170, SIZE, true);
+      const across = linesWidth(node.lines, SIZE, true);
+      const down = node.lines.length * LINE;
+      node.height = Math.max(64, down * 2 + 16);
+      node.width = Math.max(110, across / (1 - down / node.height) + 20);
     } else {
-      node.width = Math.max(100, Math.min(240, node.label.length * CHAR_WIDTH + 32));
-      node.height = 44;
+      node.lines = wrapText(node.label, 240 - 28, SIZE, true);
+      node.width = Math.max(100, linesWidth(node.lines, SIZE, true) + 28);
+      node.height = Math.max(44, node.lines.length * LINE + 20);
     }
     graph.setNode(node.id, { width: node.width, height: node.height });
   }
@@ -272,7 +286,7 @@ function layGraph(
     graph.setEdge(
       edge.from,
       edge.to,
-      { label: edge.label, width: edge.label.length * 6.4, height: 18, labelpos: 'c' },
+      { label: edge.label, width: textWidth(edge.label, 12), height: 18, labelpos: 'c' },
       edge.id,
     );
   }

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type {
   CodeBlock,
   DiagramBlock,
@@ -7,6 +7,51 @@ import type {
   TourStop,
   UnsupportedBlock,
 } from '../../../src/shared/types';
+
+/**
+ * A label of a few lines in an SVG shape: `x` is its left edge (`start`) or
+ * its middle (`middle`), `y` the first line's baseline. A line the font draws
+ * wider than `max` (the server's estimate fell short) is squeezed to fit, so
+ * no text leaves its box.
+ */
+export function SvgLabel({
+  lines,
+  x,
+  y,
+  max,
+  line = 17,
+  anchor = 'start',
+  className,
+}: {
+  lines: string[];
+  x: number;
+  y: number;
+  max: number;
+  line?: number;
+  anchor?: 'start' | 'middle';
+  className?: string;
+}) {
+  const text = useRef<SVGTextElement>(null);
+  useLayoutEffect(() => {
+    for (const span of Array.from(text.current?.querySelectorAll('tspan') ?? [])) {
+      span.removeAttribute('textLength');
+      span.removeAttribute('lengthAdjust');
+      if (span.getComputedTextLength() > max) {
+        span.setAttribute('textLength', String(max));
+        span.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+      }
+    }
+  }, [lines.join('\n'), max]);
+  return (
+    <text ref={text} class={className} x={x} y={y} text-anchor={anchor}>
+      {lines.map((part, i) => (
+        <tspan key={`${i}-${part}`} x={x} dy={i === 0 ? 0 : line}>
+          {part}
+        </tspan>
+      ))}
+    </text>
+  );
+}
 
 /** HTML the server made safe (sanitized Markdown, highlighted code). */
 export const html = (value: string) => ({ dangerouslySetInnerHTML: { __html: value } });
@@ -126,9 +171,14 @@ export function DiagramSvg({
             <text class="kind" x={node.x + 14} y={node.y + 21}>
               {node.kind}
             </text>
-            <text class="label" x={node.x + 14} y={node.y + 41}>
-              {node.label}
-            </text>
+            <SvgLabel
+              className="label"
+              lines={node.lines ?? [node.label]}
+              x={node.x + 14}
+              y={node.y + 41}
+              max={node.width - 24}
+              line={18}
+            />
           </g>
         );
       })}
