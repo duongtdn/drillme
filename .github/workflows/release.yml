@@ -34,6 +34,8 @@ jobs:
             || { echo ".claude-plugin/plugin.json is not $version"; exit 1; }
           grep -q "^## \[$version\]" ../CHANGELOG.md \
             || { echo "CHANGELOG.md has no section [$version]"; exit 1; }
+          test "$(node -p "require('../.claude-plugin/marketplace.json').plugins[0].source.ref")" = "v$version" \
+            || { echo ".claude-plugin/marketplace.json does not pin the plugin to v$version"; exit 1; }
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: runtime/package.json

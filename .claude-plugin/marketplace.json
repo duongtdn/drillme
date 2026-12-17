@@ -6,7 +6,11 @@
   "plugins": [
     {
       "name": "drillme",
-      "source": "./",
+      "source": {
+        "source": "github",
+        "repo": "duongtdn/drillme",
+        "ref": "v0.1.0"
+      },
       "description": "Turn a codebase into an interactive course that reads the real code."
     }
   ]

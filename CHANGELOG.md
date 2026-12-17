@@ -4,6 +4,14 @@ All notable changes to the `drillme` plugin and the `drillme` npm package.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow semver and stay `0.x` until 1.0.
 
+## [Unreleased]
+
+### Changed
+
+- The marketplace pins the plugin to the release's tag (`ref`), so
+  `/plugin install drillme@drillme` gets the released skills, not `main`.
+  The release workflow checks the pin matches the tag.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

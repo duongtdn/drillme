@@ -2,7 +2,7 @@
 
 > Drill down into a codebase, and let it drill you until you understand it.
 
-**Status: in development, nothing released yet.**
+**Status: 0.x, early releases.** See the [changelog](CHANGELOG.md).
 
 `drillme` turns a project (one repository, or a workspace of several) into an
 interactive web course that teaches a developer to work in it. You run a
@@ -226,6 +226,21 @@ In a terminal (the npm package):
 The runtime drives your coding agent through
 [`@duongtdn/agent-cockpit`](https://www.npmjs.com/package/@duongtdn/agent-cockpit).
 To work on drillme itself, see [runtime/README.md](runtime/README.md).
+
+### Releases
+
+The plugin and the npm package are released together, under one version.
+The marketplace pins the plugin to the release's tag, so an install gets
+the skills of that release, never unreleased work on `main`. A release is
+one commit on `main` that sets the version `X.Y.Z` in:
+
+- `runtime/package.json` and `runtime/plugin/.claude-plugin/plugin.json`;
+- `.claude-plugin/plugin.json`;
+- `.claude-plugin/marketplace.json`: the plugin's `ref`, `vX.Y.Z`;
+- `CHANGELOG.md`: a section `[X.Y.Z] - <date>`;
+
+then the tag `vX.Y.Z` on that commit. The release workflow checks each of
+these, then publishes the npm package with provenance.
 
 ## License
 
