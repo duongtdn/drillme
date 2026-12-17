@@ -4,7 +4,7 @@ import { api } from '../api';
 import { Changed, Info, Offline, Warn } from '../icons';
 import { lessonPath, onLink } from '../router';
 import { currentTrack, lessonState, lessonsOf, useApp } from '../state';
-import { Prose } from './Ask';
+import { EarlierThreads, Prose } from './Ask';
 import { DialogueCard, FindInCode } from './agentForms';
 import { Code, Diagram, Heading, Unsupported } from './blocks';
 import { CodeTour } from './CodeTour';
@@ -340,6 +340,7 @@ export function LessonPage({ id }: { id: string }) {
                   </div>
                 </>
               )}
+              <EarlierThreads lesson={shown.meta.id} />
               <Feedback key={shown.meta.id} target={shown.meta.id} what="this lesson" />
               <div ref={end} style={{ height: '1px' }} aria-hidden="true" />
             </>

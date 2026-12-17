@@ -339,6 +339,11 @@ export interface AskThread {
   about?: string;
   /** The model the thread runs on; none: the agent's default. */
   model?: string;
+  /**
+   * The text it was asked on, when the lesson no longer holds it (rewritten
+   * since): the page shows the thread apart, with this text, not on a block.
+   */
+  earlier?: string;
   turns: AskTurn[];
   /** `thinking` while the agent works on the last question. */
   state: 'thinking' | 'answered' | 'failed';

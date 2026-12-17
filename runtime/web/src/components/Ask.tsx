@@ -162,7 +162,11 @@ export function AskPanel({
   const app = useApp();
   const available = agentAvailability(app);
   const threads = [...app.threads.values()].filter(
-    (t) => t.lesson === lesson && t.block === block.id && t.about === lines?.about,
+    (t) =>
+      t.lesson === lesson &&
+      t.block === block.id &&
+      t.about === lines?.about &&
+      t.earlier === undefined,
   );
   const last = threads.at(-1);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -245,6 +249,64 @@ export function nearbyQna(qna: QnaView[], block: Askable): QnaView[] {
   return (near.length > 0 ? near : qna).slice(0, 3);
 }
 
+/** The questions asked on a block (lines of a code tour aside): the page marks where they are. */
+export function useAsked(lesson: string, block: string): number {
+  const app = useApp();
+  return [...app.threads.values()].filter(
+    (t) =>
+      t.lesson === lesson &&
+      t.block === block &&
+      t.about === undefined &&
+      t.earlier === undefined &&
+      t.kind !== 'find',
+  ).length;
+}
+
+/** A small count on an Ask button: questions were asked here. */
+export function AskedCount({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span class="asked-count" aria-hidden="true">
+      {count}
+    </span>
+  );
+}
+
+const askedLabel = (count: number) =>
+  count === 0 ? '' : ` (${count} question${count > 1 ? 's' : ''} asked here)`;
+
+/**
+ * Threads asked on text the lesson no longer holds (rewritten since): shown
+ * apart, at the end, closed, with the text they were asked on.
+ */
+export function EarlierThreads({ lesson }: { lesson: string }) {
+  const app = useApp();
+  const threads = [...app.threads.values()].filter(
+    (t) => t.lesson === lesson && t.earlier !== undefined,
+  );
+  if (threads.length === 0) return null;
+  return (
+    <details class="earlier-threads">
+      <summary>
+        {threads.length} question{threads.length > 1 ? 's' : ''} asked on an earlier version of this
+        lesson
+      </summary>
+      {threads.map((thread) => (
+        <div class="earlier-thread" key={thread.id}>
+          <blockquote class="muted">
+            {(thread.earlier ?? '').length > 240
+              ? `${(thread.earlier ?? '').slice(0, 240)}…`
+              : thread.earlier}
+          </blockquote>
+          <div class="turns">
+            <Thread thread={thread} quiet />
+          </div>
+        </div>
+      ))}
+    </details>
+  );
+}
+
 /** A paragraph (or list, quote, table) with its Ask button in the right margin. */
 export function Prose({
   lesson,
@@ -256,12 +318,9 @@ export function Prose({
   qna: QnaView[];
 }) {
   const app = useApp();
-  const hasThread = [...app.threads.values()].some(
-    (t) => t.lesson === lesson && t.block === block.id,
-  );
-  // Until the learner toggles it, the panel is open when the paragraph has a thread (threads load late).
-  const [toggled, setToggled] = useState<boolean | undefined>(undefined);
-  const open = toggled ?? hasThread;
+  const asked = useAsked(lesson, block.id);
+  // Closed until the learner opens it; the button shows how many questions were asked here.
+  const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
   const available = agentAvailability(app).ok;
   const nearby = nearbyQna(qna, block);
@@ -271,16 +330,17 @@ export function Prose({
         <div class="prose" {...html(block.html)} />
         <button
           type="button"
-          class={`icon-btn ask-btn${available ? '' : ' unavailable'}`}
-          aria-label="Ask about this paragraph"
+          class={`icon-btn ask-btn${available ? '' : ' unavailable'}${asked > 0 ? ' has-asked' : ''}`}
+          aria-label={`Ask about this paragraph${askedLabel(asked)}`}
           aria-expanded={open}
-          title={available ? 'Ask about this paragraph' : 'The agent cannot answer now'}
+          title={`${available ? 'Ask about this paragraph' : 'The agent cannot answer now'}${askedLabel(asked)}`}
           onClick={() => {
             setOpened(true);
-            setToggled(!open);
+            setOpen(!open);
           }}
         >
           <Bubble />
+          <AskedCount count={asked} />
         </button>
       </div>
       {open && <AskPanel lesson={lesson} block={block} nearby={nearby} focus={opened} />}

@@ -26,7 +26,7 @@ import type {
   StatusView,
   WidgetBlock,
 } from '../shared/types.js';
-import { AskRefused, AskService, linesAsked, MOST_QUESTION } from './ask.js';
+import { AskRefused, AskService, blockText, linesAsked, MOST_QUESTION } from './ask.js';
 import { channel } from './channel.js';
 import { DialogueService } from './dialogue.js';
 import { ExtractService } from './extract.js';
@@ -261,7 +261,9 @@ export async function serve(options: ServeOptions): Promise<Served> {
 
   app.get<{ Params: { id: string } }>('/api/lessons/:id/threads', async (request, reply) => {
     if (!guard(request, reply)) return;
-    return ask.threadsOf(request.params.id);
+    const lesson = course.lessons.get(request.params.id);
+    const blocks = lesson === undefined ? undefined : (await renderLesson(course, lesson)).blocks;
+    return ask.threadsOf(request.params.id, blocks);
   });
 
   app.get('/api/progress', async (request, reply) => {
@@ -333,12 +335,15 @@ export async function serve(options: ServeOptions): Promise<Served> {
     let refs: string[] = [];
     let kind: 'ask' | 'find' = 'ask';
     let about: string | undefined;
+    let anchor: string | undefined;
     const { lines, ...asked } = body.data;
     if (body.data.thread === undefined && lines !== undefined) {
       const view = await renderLesson(course, lesson);
       const asked = linesAsked(view.blocks, body.data.block, lines);
       if (asked === undefined) return reply.code(404).send({ error: 'no-lines' });
       ({ about, paragraph, refs } = asked);
+      const tour = view.blocks.find((b) => b.id === body.data.block);
+      if (tour !== undefined) anchor = blockText(tour);
     } else if (body.data.thread === undefined) {
       const view = await renderLesson(course, lesson);
       const block = view.blocks.find(
@@ -352,6 +357,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
       );
       if (block === undefined) return reply.code(404).send({ error: 'no-block' });
       paragraph = block.text;
+      anchor = blockText(block);
       refs = block.refs;
       if (block.kind === 'find-in-code') kind = 'find';
     }
@@ -362,6 +368,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
         refs,
         kind,
         ...(about === undefined ? {} : { about }),
+        ...(anchor === undefined ? {} : { anchor }),
         ...(model === undefined ? {} : { model }),
       };
       if (input.thread === undefined) delete input.thread;

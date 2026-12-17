@@ -36,6 +36,13 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- A question stays on the text it was asked on. Block ids follow the
+  lesson's order, so a lesson rewritten by update moved its questions to
+  other paragraphs: a thread now keeps the text it was asked on and
+  follows it (the same text, or the most like it); a thread whose text is
+  gone is listed at the end, "asked on an earlier version of this lesson".
+  Ask panels open closed; a count on the Ask button says where questions
+  were asked.
 - The reader chooses the model. The page's header offers the agent's
   models (Claude Code: Opus, Sonnet, Haiku), its own default first, for
   new questions and dialogues; a conversation keeps the model it started

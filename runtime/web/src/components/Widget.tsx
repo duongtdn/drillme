@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { QnaView, WidgetBlock } from '../../../src/shared/types';
-import { AskPanel, nearbyQna } from './Ask';
+import { AskedCount, AskPanel, nearbyQna, useAsked } from './Ask';
 import { html } from './blocks';
 
 /** The theme a widget gets, as the page's own CSS variables. */
@@ -58,6 +58,7 @@ export function Widget({
   const [height, setHeight] = useState(320);
   const [ready, setReady] = useState(false);
   const [asking, setAsking] = useState<{ key: number; initial: string } | undefined>(undefined);
+  const asked = useAsked(lesson, block.id);
 
   useEffect(() => {
     const target = () => frame.current?.contentWindow ?? null;
@@ -113,6 +114,7 @@ export function Widget({
           onClick={() => setAsking(asking === undefined ? { key: 0, initial: '' } : undefined)}
         >
           Ask about this
+          <AskedCount count={asked} />
         </button>
       </div>
       {asking !== undefined && (

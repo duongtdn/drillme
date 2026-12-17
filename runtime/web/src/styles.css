@@ -482,6 +482,52 @@ h1.lesson-title {
   color: var(--mint-text);
 }
 
+.ask-btn.has-asked {
+  opacity: 1;
+  color: var(--mint-text);
+  border-color: var(--mint-line);
+}
+
+.asked-count {
+  display: inline-block;
+  min-width: 16px;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  color: var(--on-mint);
+  background: var(--mint);
+}
+
+.ask-btn .asked-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  margin: 0;
+}
+
+.earlier-threads {
+  margin: 24px 0;
+  padding: 12px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.earlier-threads summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.earlier-thread blockquote {
+  margin: 12px 0 4px;
+  padding-left: 12px;
+  border-left: 3px solid var(--border);
+}
+
 .ask-btn.unavailable {
   border-style: dashed;
 }

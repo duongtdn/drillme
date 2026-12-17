@@ -22,10 +22,70 @@ export const askArgs = z.object({
 });
 type AskArgs = z.infer<typeof askArgs>;
 
-/** A thread as the server keeps it: with the paragraph its first prompt quotes. */
-type StoredThread = AskThread & { paragraph?: string; refs?: string[] };
+/**
+ * A thread as the server keeps it: with the paragraph its first prompt
+ * quotes, and the text of the block it was asked on (`anchor`), which
+ * finds the block again when the lesson is rewritten.
+ */
+type StoredThread = AskThread & { paragraph?: string; refs?: string[]; anchor?: string };
 
-const shown = ({ paragraph: _p, refs: _r, ...thread }: StoredThread): AskThread => thread;
+const shown = ({ paragraph: _p, refs: _r, anchor: _a, ...thread }: StoredThread): AskThread =>
+  thread;
+
+/** The text a block is known by, for finding it again: '' for a block no question is asked on. */
+export function blockText(block: Block): string {
+  switch (block.kind) {
+    case 'prose':
+    case 'predict':
+    case 'self-check':
+    case 'find-in-code':
+    case 'widget':
+      return block.text;
+    case 'code-tour':
+      return `code-tour: ${block.title} ${block.stops.map((s) => s.anchor).join(' ')}`;
+    default:
+      return '';
+  }
+}
+
+const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}_]{3,}/gu) ?? []);
+
+/** How much two texts share, from 0 to 1: their words in common over their words in all. */
+function likeness(a: string, b: string): number {
+  const x = words(a);
+  const y = words(b);
+  if (x.size === 0 || y.size === 0) return 0;
+  let common = 0;
+  for (const word of x) if (y.has(word)) common++;
+  return common / (x.size + y.size - common);
+}
+
+/** The least likeness for a rewritten paragraph to still be the one asked on. */
+const SAME = 0.5;
+
+/**
+ * Where a thread sits in a lesson as it is now. Block ids follow the order
+ * of the lesson, so a lesson rewritten moves them: the thread follows the
+ * text it was asked on — the same block if its text is the same, else the
+ * block with that text, else the most like it. Undefined: no block is
+ * like it any more.
+ */
+export function placeThread(anchor: string, block: string, blocks: Block[]): string | undefined {
+  if (anchor === '') return blocks.some((b) => b.id === block) ? block : undefined;
+  const same = blocks.find((b) => b.id === block);
+  if (same !== undefined && blockText(same) === anchor) return block;
+  const exact = blocks.find((b) => blockText(b) === anchor);
+  if (exact !== undefined) return exact.id;
+  let best: { id: string; score: number } | undefined;
+  for (const b of blocks) {
+    const text = blockText(b);
+    if (text === '' || text.startsWith('code-tour: ') !== anchor.startsWith('code-tour: '))
+      continue;
+    const score = likeness(anchor, text);
+    if (score >= SAME && (best === undefined || score > best.score)) best = { id: b.id, score };
+  }
+  return best?.id;
+}
 
 const keyOf = (thread: string) => `ask-${thread}`;
 const threadOfKey = (key: string) => (key.startsWith('ask-') ? key.slice(4) : undefined);
@@ -223,8 +283,12 @@ export class AskService {
     await this.#deps.store.saveThread(thread);
   }
 
-  /** The threads of a lesson, oldest first, for a page that opens it. */
-  async threadsOf(lesson: string): Promise<AskThread[]> {
+  /**
+   * The threads of a lesson, oldest first, for a page that opens it, each
+   * on the block that holds the text it was asked on now (`placeThread`),
+   * or apart with that text (`earlier`) when the lesson no longer has it.
+   */
+  async threadsOf(lesson: string, blocks?: Block[]): Promise<AskThread[]> {
     let files: string[] = [];
     try {
       files = await readdir(join(this.#deps.store.folder, 'conversations'));
@@ -236,9 +300,26 @@ export class AskService {
       const id = file.replace(/\.json$/, '');
       if (!THREAD.test(id)) continue;
       const thread = await this.#load(id);
-      if (thread?.lesson === lesson) threads.push(shown(thread));
+      if (thread?.lesson !== lesson) continue;
+      if (blocks !== undefined) await this.#place(thread, blocks);
+      threads.push(shown(thread));
     }
     return threads.sort((a, b) => (a.turns[0]?.at ?? '').localeCompare(b.turns[0]?.at ?? ''));
+  }
+
+  async #place(thread: StoredThread, blocks: Block[]): Promise<void> {
+    const anchor = thread.anchor ?? (thread.about === undefined ? (thread.paragraph ?? '') : '');
+    const placed = placeThread(anchor, thread.block, blocks);
+    if (placed === undefined) {
+      if (thread.earlier === undefined) {
+        thread.earlier = anchor.startsWith('code-tour: ') ? (thread.about ?? anchor) : anchor;
+        await this.#save(thread);
+      }
+    } else if (placed !== thread.block || thread.earlier !== undefined) {
+      thread.block = placed;
+      delete thread.earlier;
+      await this.#save(thread);
+    }
   }
 
   /** Asks a question: a new thread, or a follow-up in one. */
@@ -254,6 +335,8 @@ export class AskService {
     kind?: 'ask' | 'find';
     /** What was asked about, when not the block's text (lines of code). */
     about?: string;
+    /** The text of the block asked on, to find it again (`blockText`). */
+    anchor?: string;
     /** The model of a new thread; none: the agent's default. */
     model?: string;
   }): Promise<AskThread> {
@@ -309,6 +392,7 @@ export class AskService {
     };
     if (input.kind === 'find') thread.kind = 'find';
     if (input.about !== undefined) thread.about = input.about;
+    if (input.anchor !== undefined) thread.anchor = input.anchor;
     const model = offered(this.#deps.models ?? [], input.model);
     if (model !== undefined) thread.model = model;
     await this.#save(thread);

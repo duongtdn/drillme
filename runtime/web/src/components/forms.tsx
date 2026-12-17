@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CheckBlock, QnaView, StepperBlock } from '../../../src/shared/types';
-import { AskPanel, nearbyQna } from './Ask';
+import { AskedCount, AskPanel, nearbyQna, useAsked } from './Ask';
 import { type DiagramMarks, DiagramSvg, html, StopCode } from './blocks';
 
 type Point = { x: number; y: number };
@@ -256,6 +256,7 @@ export function Check({
   const [checked, setChecked] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [asking, setAsking] = useState(false);
+  const asked = useAsked(lesson, block.id);
   const [triedBefore] = useState(() => localStorage.getItem(triedKey(lesson, block.id)) !== null);
   const predict = block.kind === 'predict';
 
@@ -432,6 +433,7 @@ export function Check({
             onClick={() => setAsking(!asking)}
           >
             Ask about my answer
+            <AskedCount count={asked} />
           </button>
         )}
       </div>
