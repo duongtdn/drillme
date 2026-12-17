@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CheckBlock, QnaView, StepperBlock } from '../../../src/shared/types';
 import { AskedCount, AskPanel, nearbyQna, useAsked } from './Ask';
 import { type DiagramMarks, DiagramSvg, html, StopCode } from './blocks';
+import { OrderList } from './OrderList';
 
 type Point = { x: number; y: number };
 
@@ -293,14 +294,6 @@ export function Check({
     tried();
     if (predict || block.choices[index]?.right) setRevealed(true);
   };
-  const move = (from: number, by: number) => {
-    const to = from + by;
-    if (to < 0 || to >= order.length || done) return;
-    const next = [...order];
-    [next[from], next[to]] = [next[to] as number, next[from] as number];
-    setOrder(next);
-    setChecked(false);
-  };
 
   return (
     <section class="card check" aria-label={predict ? 'Predict' : 'Check yourself'}>
@@ -342,33 +335,16 @@ export function Check({
       )}
 
       {block.mode === 'order' && (
-        <ol class="order">
-          {order.map((item, i) => (
-            <li key={item} class={checked ? (item === i ? 'right' : 'wrong') : ''}>
-              <span {...html(block.items[item] ?? '')} />
-              <span class="order-moves">
-                <button
-                  type="button"
-                  class="icon-btn"
-                  aria-label="Move up"
-                  disabled={i === 0 || done}
-                  onClick={() => move(i, -1)}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn"
-                  aria-label="Move down"
-                  disabled={i === order.length - 1 || done}
-                  onClick={() => move(i, 1)}
-                >
-                  ↓
-                </button>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <OrderList
+          items={block.items}
+          order={order}
+          disabled={done}
+          checked={checked}
+          onReorder={(next) => {
+            setOrder(next);
+            setChecked(false);
+          }}
+        />
       )}
 
       {block.mode === 'match' && (

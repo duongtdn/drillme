@@ -65,7 +65,14 @@ export async function harvestCommand(argv: string[]): Promise<number> {
         console.log(`${source.label} (${source.source}) — ${source.state}`);
         if (source.failure !== undefined) console.log(`  ${source.failure}`);
         for (const c of source.candidates) {
-          const mark = c.sentTo !== undefined ? 'sent' : c.include ? 'in' : 'out';
+          const mark =
+            c.sentTo !== undefined
+              ? 'sent'
+              : c.dismissed === true
+                ? 'dismissed'
+                : c.include
+                  ? 'in'
+                  : 'out';
           const check =
             c.check === undefined
               ? ''

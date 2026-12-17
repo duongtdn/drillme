@@ -30,7 +30,12 @@ function Card({
   const [text, setText] = useState(candidate.text);
   const [busy, setBusy] = useState(false);
   const sent = candidate.sentTo !== undefined;
-  const change = async (patch: { include?: boolean; title?: string; text?: string }) => {
+  const change = async (patch: {
+    include?: boolean;
+    title?: string;
+    text?: string;
+    dismissed?: boolean;
+  }) => {
     setBusy(true);
     try {
       onChange(await api.editCandidate({ source: source.source, id: candidate.id, ...patch }));
@@ -117,23 +122,76 @@ function Card({
         {sent ? `Written to ${candidate.sentTo}.` : ROUTE[candidate.kind]}
       </div>
       {!sent && !editing && (
-        <button
-          type="button"
-          class="btn btn-quiet candidate-edit-btn"
-          onClick={() => setEditing(true)}
-        >
-          Edit
-        </button>
+        <div class="candidate-buttons">
+          <button type="button" class="btn btn-quiet" onClick={() => setEditing(true)}>
+            Edit
+          </button>
+          {!candidate.include && (
+            <button
+              type="button"
+              class="btn btn-quiet"
+              disabled={busy}
+              title="Put it away for good: a new reading of the conversation does not bring it back."
+              onClick={() => void change({ dismissed: true })}
+            >
+              Dismiss
+            </button>
+          )}
+        </div>
       )}
     </article>
   );
 }
 
-function Questions() {
+type Entry = { source: HarvestSource; candidate: HarvestCandidate };
+
+/** A candidate already dealt with, in one line: sent (where it went), or dismissed (and the way back). */
+function Folded({ entry, onChange }: { entry: Entry; onChange: (view: HarvestView) => void }) {
+  const { source, candidate } = entry;
+  const [busy, setBusy] = useState(false);
+  return (
+    <li class="folded-row">
+      <div>
+        <div class="folded-title">{candidate.title}</div>
+        <div class="muted candidate-note">
+          from {source.label}
+          {candidate.sentTo !== undefined && ` · written to ${candidate.sentTo}`}
+        </div>
+      </div>
+      {candidate.sentTo === undefined && (
+        <button
+          type="button"
+          class="btn btn-quiet"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              onChange(
+                await api.editCandidate({
+                  source: source.source,
+                  id: candidate.id,
+                  dismissed: false,
+                }),
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Bring back
+        </button>
+      )}
+    </li>
+  );
+}
+
+function Questions({ lesson }: { lesson?: string }) {
   const app = useApp();
   const [view, setView] = useState<HarvestView | undefined>(undefined);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<{ written: string[]; message: string } | undefined>(undefined);
+  const [scope, setScope] = useState<'lesson' | 'all'>(lesson === undefined ? 'all' : 'lesson');
+  const [dismissing, setDismissing] = useState(false);
   const refreshed = useRef(false);
 
   useEffect(() => {
@@ -145,13 +203,33 @@ function Questions() {
   }, [app.harvestVersion]);
 
   if (view === undefined) return <p class="muted">Reading what you asked…</p>;
-  const cards = view.sources.flatMap((source) =>
+  const cards: Entry[] = view.sources.flatMap((source) =>
     source.candidates.map((candidate) => ({ source, candidate })),
   );
   const extracting = view.sources.filter((s) => s.state === 'extracting');
   const failed = view.sources.filter((s) => s.state === 'failed');
-  const toSend = cards.filter(
-    ({ candidate }) => candidate.include && candidate.sentTo === undefined,
+  // What waits for a decision comes first; what is done is folded away.
+  const waiting = cards.filter(
+    ({ candidate }) => candidate.sentTo === undefined && candidate.dismissed !== true,
+  );
+  const sentCards = cards.filter(({ candidate }) => candidate.sentTo !== undefined);
+  const dismissedCards = cards.filter(
+    ({ candidate }) => candidate.sentTo === undefined && candidate.dismissed === true,
+  );
+  const here = lesson === undefined ? [] : waiting.filter(({ source }) => source.lesson === lesson);
+  const shown = scope === 'lesson' ? here : waiting;
+  const leftOut = shown.filter(({ candidate }) => !candidate.include);
+  const toSend = waiting.filter(({ candidate }) => candidate.include);
+  const toSendHidden = toSend.length - shown.filter(({ candidate }) => candidate.include).length;
+  const lessonTitle = (id: string) => app.course.lessons[id]?.title ?? id;
+  const groups = [...new Set(shown.map(({ source }) => source.lesson))];
+  const renderCard = ({ source, candidate }: Entry) => (
+    <Card
+      key={`${source.source}/${candidate.id}`}
+      source={source}
+      candidate={candidate}
+      onChange={setView}
+    />
   );
 
   return (
@@ -175,20 +253,94 @@ function Questions() {
           “{source.label}”: {source.failure ?? 'it could not be read.'}
         </div>
       ))}
+      {lesson !== undefined && waiting.length > 0 && (
+        <div class="scope" role="group" aria-label="Show">
+          <button
+            type="button"
+            class={scope === 'lesson' ? 'chip on' : 'chip outline'}
+            aria-pressed={scope === 'lesson'}
+            onClick={() => setScope('lesson')}
+          >
+            This lesson ({here.length})
+          </button>
+          <button
+            type="button"
+            class={scope === 'all' ? 'chip on' : 'chip outline'}
+            aria-pressed={scope === 'all'}
+            onClick={() => setScope('all')}
+          >
+            All lessons ({waiting.length})
+          </button>
+        </div>
+      )}
       {cards.length === 0 && extracting.length === 0 && (
         <p class="muted">
           Nothing yet. Ask about a paragraph, or talk an outcome through: what is worth keeping
           shows here.
         </p>
       )}
-      {cards.map(({ source, candidate }) => (
-        <Card
-          key={`${source.source}/${candidate.id}`}
-          source={source}
-          candidate={candidate}
-          onChange={setView}
-        />
-      ))}
+      {cards.length > 0 && shown.length === 0 && extracting.length === 0 && (
+        <p class="muted">
+          {scope === 'lesson'
+            ? 'Nothing waits for a decision on this lesson.'
+            : 'Nothing waits for a decision.'}
+        </p>
+      )}
+      {leftOut.length > 1 && (
+        <div class="drawer-bulk">
+          <button
+            type="button"
+            class="btn btn-quiet"
+            disabled={dismissing}
+            onClick={async () => {
+              setDismissing(true);
+              try {
+                setView(await api.dismissLeftOut(scope === 'lesson' ? lesson : undefined));
+              } finally {
+                setDismissing(false);
+              }
+            }}
+          >
+            Dismiss the {leftOut.length} left out
+          </button>
+        </div>
+      )}
+      {scope === 'all'
+        ? groups.map((id) => (
+            <section key={id} class="drawer-group">
+              <h3 class="drawer-group-title">{lessonTitle(id)}</h3>
+              {shown.filter(({ source }) => source.lesson === id).map(renderCard)}
+            </section>
+          ))
+        : shown.map(renderCard)}
+      {sentCards.length > 0 && (
+        <details class="folded">
+          <summary>{sentCards.length} sent to the course</summary>
+          <ul>
+            {sentCards.map((entry) => (
+              <Folded
+                key={`${entry.source.source}/${entry.candidate.id}`}
+                entry={entry}
+                onChange={setView}
+              />
+            ))}
+          </ul>
+        </details>
+      )}
+      {dismissedCards.length > 0 && (
+        <details class="folded">
+          <summary>{dismissedCards.length} dismissed</summary>
+          <ul>
+            {dismissedCards.map((entry) => (
+              <Folded
+                key={`${entry.source.source}/${entry.candidate.id}`}
+                entry={entry}
+                onChange={setView}
+              />
+            ))}
+          </ul>
+        </details>
+      )}
       {sent !== undefined && (
         <div class="sent-box" role="status">
           <b>Written into the course:</b>
@@ -210,6 +362,7 @@ function Questions() {
           <div class="muted">
             Sending writes {toSend.length} file{toSend.length > 1 ? 's' : ''} into{' '}
             <code>drillme/</code> in this folder, nothing more.
+            {toSendHidden > 0 && ` ${toSendHidden} of them are on other lessons.`}
           </div>
           <button
             type="button"
@@ -248,7 +401,7 @@ function Summary() {
   const current = app.progress.current;
   const wondering = (view?.sources ?? [])
     .flatMap((s) => s.candidates)
-    .filter((c) => c.kind === 'qna' && c.include)
+    .filter((c) => c.kind === 'qna' && c.include && c.sentTo === undefined && c.dismissed !== true)
     .map((c) => c.title);
   const initial = [
     `## ${app.course.title} — where I am`,
@@ -293,7 +446,7 @@ function Summary() {
 }
 
 /** "What I asked": the candidates harvested from the learner's conversations, and a summary. */
-export function AskedDrawer({ onClose }: { onClose: () => void }) {
+export function AskedDrawer({ onClose, lesson }: { onClose: () => void; lesson?: string }) {
   const [tab, setTab] = useState<'questions' | 'summary'>('questions');
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -334,7 +487,9 @@ export function AskedDrawer({ onClose }: { onClose: () => void }) {
             Summary
           </button>
         </div>
-        <div class="drawer-body">{tab === 'questions' ? <Questions /> : <Summary />}</div>
+        <div class="drawer-body">
+          {tab === 'questions' ? <Questions lesson={lesson} /> : <Summary />}
+        </div>
       </aside>
     </>
   );

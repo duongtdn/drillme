@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { SearchEntry } from '../../../src/shared/types';
 import { api } from '../api';
 import { ChevronDown, Logo, Moon, Search, Sun } from '../icons';
-import { lessonPath, navigate, onLink } from '../router';
+import { lessonPath, navigate, onLink, useRoute } from '../router';
 import { currentTrack, useApp } from '../state';
 import { AskedDrawer } from './AskedDrawer';
 
@@ -274,6 +274,21 @@ export function Header({ withCourse }: { withCourse: boolean }) {
   const app = useApp();
   const [dark, toggle] = useTheme();
   const [asked, setAsked] = useState(false);
+  const route = useRoute();
+  const [waiting, setWaiting] = useState(0);
+  // What waits for a decision in "What I asked": counted again when it changes or the drawer closes.
+  useEffect(() => {
+    if (!withCourse || asked) return;
+    api.harvest().then(
+      (view) =>
+        setWaiting(
+          view.sources
+            .flatMap((source) => source.candidates)
+            .filter((c) => c.sentTo === undefined && c.dismissed !== true).length,
+        ),
+      () => undefined,
+    );
+  }, [withCourse, asked, app.harvestVersion]);
   return (
     <header class="header">
       <a class="brand" href="/" onClick={onLink('/')}>
@@ -291,7 +306,7 @@ export function Header({ withCourse }: { withCourse: boolean }) {
       {withCourse && <SearchBox />}
       {withCourse && (
         <button type="button" class="btn" aria-expanded={asked} onClick={() => setAsked(true)}>
-          What I asked
+          What I asked{waiting > 0 && <span class="count-badge">{waiting}</span>}
         </button>
       )}
       {withCourse && <ModelPicker />}
@@ -304,7 +319,12 @@ export function Header({ withCourse }: { withCourse: boolean }) {
       >
         {dark ? <Sun /> : <Moon />}
       </button>
-      {asked && <AskedDrawer onClose={() => setAsked(false)} />}
+      {asked && (
+        <AskedDrawer
+          onClose={() => setAsked(false)}
+          {...(route.page === 'lesson' ? { lesson: route.id } : {})}
+        />
+      )}
     </header>
   );
 }

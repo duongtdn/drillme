@@ -36,6 +36,11 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- An order check's rows can be dragged into place (with the mouse
+  anywhere on a row, by touch on its grip): the row lifts and follows the
+  pointer, the others glide aside, it settles where dropped, and the page
+  scrolls near the window's edge. The arrow buttons stay, for the
+  keyboard, and glide too; a screen reader hears the new position.
 - The count on an Ask button is the questions asked there, follow-ups
   included, not the threads.
 - A dialogue helps rather than tests: the agent answers the learner's

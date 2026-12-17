@@ -1448,6 +1448,56 @@ h3.block-heading {
   display: flex;
   gap: 4px;
 }
+.order .order-text {
+  flex: 1;
+}
+.order li {
+  position: relative;
+  touch-action: pan-y;
+}
+.order.sortable li {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  padding-left: 6px;
+}
+.order li > span.order-grip {
+  flex: none;
+}
+.order-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 22px;
+  margin: -8px 0;
+  color: var(--muted);
+  opacity: 0.55;
+  touch-action: none;
+  transition: opacity 0.2s ease;
+}
+.order-grip circle {
+  fill: currentColor;
+}
+.order.sortable li:hover .order-grip {
+  opacity: 1;
+}
+.order li.dragging {
+  z-index: 2;
+  cursor: grabbing;
+  border-color: var(--mint);
+  background: var(--surface);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.08);
+}
+.order li:not(.dragging) {
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+body.order-dragging,
+body.order-dragging * {
+  cursor: grabbing !important;
+}
 .match {
   display: flex;
   flex-direction: column;
@@ -1821,10 +1871,6 @@ h3.block-heading {
   margin-top: 4px;
   font-size: 12px;
 }
-.candidate-edit-btn {
-  margin-top: 6px;
-  padding-left: 0;
-}
 .candidate-edit {
   display: flex;
   flex-direction: column;
@@ -1994,4 +2040,71 @@ h3.block-heading {
   border-radius: 8px;
   background: var(--surface-2);
   font-size: 13px;
+}
+
+/* "What I asked": what waits comes first, what is done is folded away */
+.count-badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--mint);
+  color: var(--mint-text);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+.scope {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+.scope .chip {
+  cursor: pointer;
+  font-family: var(--font);
+  border: 1px solid var(--border);
+}
+.scope .chip.on {
+  border-color: var(--mint-text);
+  color: var(--mint-text);
+}
+.drawer-bulk {
+  margin: 4px 0 12px;
+}
+.drawer-group-title {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.candidate-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.folded {
+  margin: 16px 0;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.folded > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 14px;
+}
+.folded ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.folded-row {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.folded-title {
+  font-size: 14px;
 }

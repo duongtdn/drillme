@@ -66,7 +66,10 @@ export const api = {
     include?: boolean;
     title?: string;
     text?: string;
+    dismissed?: boolean;
   }) => call<HarvestView>('/api/harvest/edit', change),
+  dismissLeftOut: (lesson?: string) =>
+    call<HarvestView>('/api/harvest/dismiss-left-out', lesson === undefined ? {} : { lesson }),
   feedback: (target: string, text: string) =>
     call<{ written: string }>('/api/feedback', { target, text }),
   sendHarvest: () =>

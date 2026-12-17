@@ -207,16 +207,23 @@ export class Harvest {
 
   /**
    * Keeps an extraction: the new candidates replace the old, but a candidate
-   * the learner edited, and one already sent, stays.
+   * the learner edited, one already sent, and one dismissed, stays. A new
+   * candidate with the title of a dismissed one is not brought back.
    */
   async put(course: Course, input: Extraction): Promise<HarvestSource> {
     const conversation = (await this.conversations(course)).find((c) => c.source === input.source);
     if (conversation === undefined) throw new Error(`No conversation ${input.source}.`);
     const kept = await this.source(input.source);
-    const stay = (kept?.candidates ?? []).filter((c) => c.edited || c.sentTo !== undefined);
+    const stay = (kept?.candidates ?? []).filter(
+      (c) => c.edited || c.sentTo !== undefined || c.dismissed === true,
+    );
     const used = new Set(stay.map((c) => c.id));
+    const dismissedTitles = new Set(
+      stay.filter((c) => c.dismissed === true).map((c) => slug(c.title)),
+    );
     const fresh: HarvestCandidate[] = [];
     for (const candidate of input.candidates) {
+      if (dismissedTitles.has(slug(candidate.title))) continue;
       let id = slug(candidate.title);
       for (let n = 2; used.has(id); n++) id = `${slug(candidate.title)}-${n}`;
       used.add(id);
@@ -259,17 +266,31 @@ export class Harvest {
     return entry;
   }
 
-  /** The learner's change to a candidate: its text, or whether it is sent. */
+  /**
+   * The learner's change to a candidate: its text, whether it is sent, or
+   * that it is put away (`dismissed`, which also leaves it out) or brought
+   * back. A candidate already sent cannot be dismissed.
+   */
   async edit(
     source: string,
     id: string,
-    change: { include?: boolean; title?: string; text?: string },
+    change: { include?: boolean; title?: string; text?: string; dismissed?: boolean },
   ): Promise<HarvestSource> {
     const kept = await this.source(source);
     const candidate = kept?.candidates.find((c) => c.id === id);
     if (kept === undefined || candidate === undefined)
       throw new Error(`No candidate ${source} ${id}.`);
-    if (change.include !== undefined) candidate.include = change.include;
+    if (change.dismissed !== undefined && candidate.sentTo === undefined) {
+      if (change.dismissed) {
+        candidate.dismissed = true;
+        candidate.include = false;
+      } else {
+        delete candidate.dismissed;
+      }
+    }
+    if (change.include !== undefined && candidate.dismissed !== true) {
+      candidate.include = change.include;
+    }
     if (change.title !== undefined && change.title.trim() !== '') {
       candidate.title = change.title.trim();
       candidate.edited = true;
@@ -280,6 +301,32 @@ export class Harvest {
     }
     await this.save(kept);
     return kept;
+  }
+
+  /**
+   * Puts away every candidate the learner left out (and has not sent), of one
+   * lesson or of all.
+   *
+   * @returns How many were dismissed.
+   */
+  async dismissLeftOut(course: Course, lesson?: string): Promise<number> {
+    let count = 0;
+    for (const conversation of await this.conversations(course)) {
+      if (lesson !== undefined && conversation.lesson !== lesson) continue;
+      const kept = await this.source(conversation.source);
+      if (kept === undefined) continue;
+      let changed = false;
+      for (const candidate of kept.candidates) {
+        if (candidate.include || candidate.sentTo !== undefined || candidate.dismissed === true) {
+          continue;
+        }
+        candidate.dismissed = true;
+        count += 1;
+        changed = true;
+      }
+      if (changed) await this.save(kept);
+    }
+    return count;
   }
 
   async view(course: Course): Promise<HarvestView> {
@@ -311,7 +358,9 @@ export class Harvest {
       if (kept === undefined) continue;
       let changed = false;
       for (const candidate of kept.candidates) {
-        if (!candidate.include || candidate.sentTo !== undefined) continue;
+        if (!candidate.include || candidate.sentTo !== undefined || candidate.dismissed === true) {
+          continue;
+        }
         const file = await this.#writeCandidate(course, candidate);
         candidate.sentTo = file;
         written.push(file);

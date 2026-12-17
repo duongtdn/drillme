@@ -468,6 +468,8 @@ export interface HarvestCandidate {
   edited: boolean;
   /** The file it was written to, once sent. */
   sentTo?: string;
+  /** The learner put it away for good: a new extraction does not bring it back. */
+  dismissed?: boolean;
 }
 
 /** What one conversation gave. */

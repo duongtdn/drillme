@@ -113,6 +113,63 @@ describe('harvest', () => {
     ]);
   });
 
+  it('puts a left-out candidate away for good: a new extraction does not bring it back', async () => {
+    const dir = withConversations();
+    const course = await loadCourse(dir);
+    const harvest = new Harvest(course.folder);
+    const note = (title: string) => ({
+      kind: 'misconception' as const,
+      title,
+      text: 'A common mix-up.',
+      refs: ['outcome.trace-event'],
+      anchors: [],
+    });
+    const source = 'dialogue:outcome.trace-event';
+    await harvest.put(course, {
+      source,
+      candidates: [note('First mix-up'), note('Second mix-up')],
+    });
+
+    // Dismissing leaves it out, and a sent one cannot be dismissed.
+    await harvest.edit(source, 'first-mix-up', { include: true });
+    await harvest.edit(source, 'first-mix-up', { dismissed: true });
+    let kept = (await harvest.view(course)).sources.find((s) => s.source === source);
+    expect(kept?.candidates.find((c) => c.id === 'first-mix-up')).toMatchObject({
+      dismissed: true,
+      include: false,
+    });
+    // A dismissed candidate cannot be brought into a send by including it.
+    await harvest.edit(source, 'first-mix-up', { include: true });
+    expect((await harvest.send(course)).written).toEqual([]);
+
+    // A new extraction keeps it dismissed and does not duplicate it.
+    await harvest.put(course, { source, candidates: [note('First mix-up'), note('Third mix-up')] });
+    kept = (await harvest.view(course)).sources.find((s) => s.source === source);
+    expect(kept?.candidates.map((c) => [c.title, c.dismissed === true])).toEqual([
+      ['First mix-up', true],
+      ['Third mix-up', false],
+    ]);
+
+    // Bringing it back makes it a left-out candidate again.
+    await harvest.edit(source, 'first-mix-up', { dismissed: false });
+    kept = (await harvest.view(course)).sources.find((s) => s.source === source);
+    expect(kept?.candidates[0]?.dismissed).toBeUndefined();
+
+    // Dismissing all left out, of one lesson, spares the included and the sent.
+    await harvest.edit(source, 'third-mix-up', { include: true });
+    expect(await harvest.dismissLeftOut(course, 'lesson.other')).toBe(0);
+    expect(await harvest.dismissLeftOut(course, 'lesson.where-events-go')).toBe(1);
+    await harvest.send(course);
+    expect(await harvest.dismissLeftOut(course)).toBe(0);
+    kept = (await harvest.view(course)).sources.find((s) => s.source === source);
+    expect(
+      kept?.candidates.map((c) => [c.id, c.dismissed === true, c.sentTo !== undefined]),
+    ).toEqual([
+      ['first-mix-up', true, false],
+      ['third-mix-up', false, true],
+    ]);
+  });
+
   it('sends the included ones into the course, a duplicate merged, notes into the inbox', async () => {
     const dir = withConversations();
     const course = await loadCourse(dir);

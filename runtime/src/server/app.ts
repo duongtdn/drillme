@@ -398,6 +398,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
     include: z.boolean().optional(),
     title: z.string().max(300).optional(),
     text: z.string().max(4000).optional(),
+    dismissed: z.boolean().optional(),
   });
   app.post('/api/harvest/edit', async (request, reply) => {
     if (!guard(request, reply)) return;
@@ -409,10 +410,20 @@ export async function serve(options: ServeOptions): Promise<Served> {
         ...(change.include === undefined ? {} : { include: change.include }),
         ...(change.title === undefined ? {} : { title: change.title }),
         ...(change.text === undefined ? {} : { text: change.text }),
+        ...(change.dismissed === undefined ? {} : { dismissed: change.dismissed }),
       });
     } catch {
       return reply.code(404).send({ error: 'no-candidate' });
     }
+    return harvest.view(course);
+  });
+
+  const dismissBody = z.object({ lesson: z.string().min(1).max(200).optional() });
+  app.post('/api/harvest/dismiss-left-out', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const body = dismissBody.safeParse(request.body ?? {});
+    if (!body.success) return reply.code(400).send({ error: 'bad-dismiss' });
+    await harvest.dismissLeftOut(course, body.data.lesson);
     return harvest.view(course);
   });
 

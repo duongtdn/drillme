@@ -333,7 +333,7 @@ export function LessonPage({ id }: { id: string }) {
               {shown.qna.length > 0 && (
                 <>
                   <h2 style={{ margin: '32px 0 12px', fontSize: '18px', fontWeight: 600 }}>
-                    Asked by others
+                    Questions on this lesson
                   </h2>
                   <div class="faq">
                     {shown.qna.map((qna) => (
