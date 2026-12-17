@@ -37,13 +37,18 @@ solo: the verifier).
    and files since the build; the map entities whose anchored files
    changed, with broken anchors (files deleted); the lessons and QnA that
    name them; their outcomes; the files added that no entity anchors; the
-   learners' notes in the inbox. Then `course check`: it notes a track
-   that does not open with an orientation outcome (a course built before
-   the approach in `plan.md`, "The approach").
+   learners' notes in the inbox. Then `course check`. Besides drift, it
+   notes what a course built by an older drillme lacks, and each of these
+   is work for this update, even when no code moved:
+   - a track that does not open with an orientation outcome (the
+     approach in `plan.md`, "The approach");
+   - a code tour stop "with no notes beside them": a long stop with no
+     `::part` (`build.md`, "Notes beside the code");
+   - a part whose text is gone (the code moved).
    - `$ARGUMENTS` holds feedback (`<lesson, track or "course">: <what>`):
      treat it as a `feedback` note on that target (§3, §4).
-   - Nothing listed, no such note, no feedback: say the course is up to
-     date; stop.
+   - Nothing listed, no such note of `course check`, no inbox note, no
+     feedback: say the course is up to date; stop.
 3. Tell the user in a few lines what moved and what it reaches, and what
    you will do. Team mode: ask before starting (a big change may be worth
    a fresh `/drillme:init` of part of the map instead).
@@ -106,7 +111,9 @@ The lessons to rebuild: those `course changes` lists (they name a changed
 entity), those of an outcome whose evidence or activities changed, and
 those a gap note names, those a `feedback` note names, and, when the plan
 gained an orientation outcome, its lessons and every lesson that should
-now open with "where this sits" (`build.md`, "Lead the reader in"). For each, outcome by outcome, as `build.md` says:
+now open with "where this sits" (`build.md`, "Lead the reader in"), and
+those with a code tour stop `course check` notes "with no notes beside
+them". For each, outcome by outcome, as `build.md` says:
 
 1. Read the lesson against the new code and the new plan; change what is
    no longer true or no longer enough; leave the rest as it is (the
@@ -115,13 +122,20 @@ now open with "where this sits" (`build.md`, "Lead the reader in"). For each, ou
    far as it goes and as `build.md` says to write (more is not better: a
    lesson "too dense" gets shorter and steadier, not longer); keep what
    worked.
+   A code tour stop with no notes beside it: add its parts as `build.md`
+   says ("Notes beside the code"): two to five, one idea each, its own
+   note kept as what the whole does. A stop that does one thing is
+   explained as a whole: mark it `::stop{anchor=… parts=none}` (a tour
+   of one stop: `:::code-tour{anchor=… parts=none}`), so the check no
+   longer notes it.
    A code tour part whose text is gone (`course check`: "the part … is
    not in its code"): find where that idea now sits and rewrite its
    `from`/`to`, or its note, or drop it.
 2. When the change matters to a learner who read it before, add at the
    top of its frontmatter `changes`, newest first:
    `- { at: <today, YYYY-MM-DD>, what: "<one or two sentences: what is now different, for the learner>" }`.
-   Wording, typos, a moved anchor: no entry.
+   Wording, typos, a moved anchor: no entry. Parts added to a code tour:
+   one entry, "The code tour now explains each block beside the code".
 3. A QnA `course changes` lists: check its answer against the new code;
    fix it, or remove it if it no longer applies; keep its `anchors`
    current.

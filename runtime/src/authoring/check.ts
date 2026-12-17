@@ -14,6 +14,9 @@ export interface Finding {
 }
 
 /** Directives the runtime draws; any other shows as a notice in its place. */
+/** A stop longer than this, with no parts, is noted: its blocks deserve notes beside the code. */
+export const PARTS_FROM = 8;
+
 export const DRAWN = new Set([
   'widget',
   'diagram',
@@ -110,6 +113,17 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
               level: 'warning',
               where: lesson.file,
               message: `code tour stop ${stop.anchor} is cut at 60 lines: anchor something smaller.`,
+            });
+          }
+          if (
+            stop.problem === undefined &&
+            stop.parts === undefined &&
+            stop.code.split('\n').length > PARTS_FROM
+          ) {
+            findings.push({
+              level: 'note',
+              where: lesson.file,
+              message: `code tour stop ${stop.anchor} shows ${stop.code.split('\n').length} lines with no notes beside them (\`::part\`); run /drillme:update to add them.`,
             });
           }
           for (const part of stop.lost ?? []) {

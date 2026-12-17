@@ -138,6 +138,34 @@ Lost.
     ).toBeUndefined();
 
     const findings = await checkCourse(course);
+    expect(findings.some((f) => f.message.includes('with no notes beside them'))).toBe(false);
     expect(findings.some((f) => f.message.includes('the part "not in the code"'))).toBe(true);
+  });
+
+  it('notes a long stop with no parts, until it has some or says parts=none', async () => {
+    const dir = sampleProject();
+    const file = join(dir, 'drillme/lessons/where-events-go.md');
+    const long = Array.from({ length: 12 }, (_, i) => `  // line ${i}`).join('\n');
+    const server = join(dir, 'src/server.ts');
+    writeFileSync(
+      server,
+      readFileSync(server, 'utf8').replace(
+        "  if (method === 'POST'",
+        `${long}\n  if (method === 'POST'`,
+      ),
+    );
+    const noted = async () =>
+      (await checkCourse(await loadCourse(dir))).some(
+        (f) => f.message.includes('unit.server#handle') && f.message.includes('no notes beside'),
+      );
+    expect(await noted()).toBe(true);
+    writeFileSync(
+      file,
+      readFileSync(file, 'utf8').replace(
+        '::stop{anchor=unit.server#handle}',
+        '::stop{anchor=unit.server#handle parts=none}',
+      ),
+    );
+    expect(await noted()).toBe(false);
   });
 });

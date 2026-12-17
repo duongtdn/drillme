@@ -202,7 +202,9 @@ Nothing is saved.
   panel beside the code: hovering a part marks it, a click shows its note.
   A part whose text is no longer in the code is not shown, and
   `drillme course check` names it. The reader can select any lines of the
-  code and ask about them.
+  code and ask about them. `parts=none` on a stop (or on a tour of one
+  stop) says it is explained as a whole; `course check` notes a stop of
+  more than eight lines with neither.
 - `:::stepper[title]{flow=id}` animates a flow: each `::step{at=entity
   anchor=entity#name}` and the words that follow it. The page draws the
   steps' entities (and with `flow`, the flow's neighbours) as a diagram and

@@ -103,6 +103,9 @@ The server's only entry point: it checks the name and nothing else.
     small edits (`store.add(`, not `}` or `return`). `to` left out: one
     line. `course check` names a part whose text is not found.
   - A part's note is a claim like any other: checked against the code.
+  - A long stop that does one thing is explained as a whole:
+    `::stop{anchor=… parts=none}`. `course check` notes a stop of more
+    than eight lines with neither parts nor `parts=none`.
 - **Diagrams** draw the map: `{around=<id> depth=1|2}` or `{ids="a b c"}`;
   `direction=TB` top to bottom; `highlight="a b"` marks parts of what is
   drawn. A diagram that needs a relation the map

@@ -144,7 +144,13 @@ export function findPart(
 const partName = (part: PartDraft) =>
   part.to === '' ? `"${part.from}"` : `"${part.from}" … "${part.to}"`;
 
-async function stopOf(course: Course, ref: string, note: RootContent[]): Promise<TourStop> {
+async function stopOf(
+  course: Course,
+  ref: string,
+  note: RootContent[],
+  /** `parts=none`: the author chose to explain the stop as a whole. */
+  whole = false,
+): Promise<TourStop> {
   const { own, parts } = partsOf(note);
   const noteHtml = own.length > 0 ? render(own).html : '';
   try {
@@ -162,6 +168,7 @@ async function stopOf(course: Course, ref: string, note: RootContent[]): Promise
       truncated: code.truncated,
     };
     if (code.commit !== undefined) stop.commit = code.commit;
+    if (whole && parts.length === 0) stop.parts = [];
     if (parts.length > 0) {
       stop.parts = [];
       let after = 0;
@@ -203,18 +210,24 @@ async function codeTour(course: Course, node: Directive, id: string): Promise<Co
   const stops: TourStop[] = [];
   const own = attributes.anchor;
   if (own) {
-    stops.push(await stopOf(course, own, rest));
+    stops.push(await stopOf(course, own, rest, attributes.parts === 'none'));
   } else {
-    let current: { ref: string; note: RootContent[] } | undefined;
+    let current: { ref: string; note: RootContent[]; whole: boolean } | undefined;
     for (const child of rest) {
       if (child.type === 'leafDirective' && child.name === 'stop') {
-        if (current !== undefined) stops.push(await stopOf(course, current.ref, current.note));
-        current = { ref: child.attributes?.anchor ?? '', note: [] };
+        if (current !== undefined)
+          stops.push(await stopOf(course, current.ref, current.note, current.whole));
+        current = {
+          ref: child.attributes?.anchor ?? '',
+          note: [],
+          whole: child.attributes?.parts === 'none',
+        };
       } else {
         current?.note.push(child);
       }
     }
-    if (current !== undefined) stops.push(await stopOf(course, current.ref, current.note));
+    if (current !== undefined)
+      stops.push(await stopOf(course, current.ref, current.note, current.whole));
   }
   return { kind: 'code-tour', id, title: label || attributes.title || '', stops };
 }

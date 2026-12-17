@@ -52,8 +52,9 @@ Run `course status`.
   rebuild them (`references/build.md`, "Rebuilding planned forms"; solo:
   rebuild without asking).
   If it says the code a lesson names changed since the build, that
-  learners' notes or feedback wait in the inbox, or that a track does not
-  open with an orientation outcome, say so and suggest `/drillme:update`.
+  learners' notes or feedback wait in the inbox, that a track does not
+  open with an orientation outcome, or that code tour stops have no notes
+  beside them, say so and suggest `/drillme:update`.
   First, for every approved layer the status names as **edited since**
   (the maintainer edited files by hand between runs), name the files and
   ask: *accept the edits* (run `course stage <stage> approved` again) or

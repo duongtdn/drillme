@@ -45,8 +45,10 @@ versions follow semver and stay `0.x` until 1.0.
   `::part{from="…" to="…"}`, found by their text in the stop's code: the
   page splits into the code and a panel, a part lights up under the
   pointer and a click shows its note. Any lines can be selected and asked
-  about. `course check` names a part whose text is gone, and
-  `/drillme:update` rewrites it.
+  about. `course check` names a part whose text is gone, and a long stop
+  with no parts (`parts=none` says it is explained as a whole);
+  `/drillme:update` rewrites the one and adds parts to the other, in a
+  course built before parts too.
 - Custom widgets. A lesson may show a widget of its own
   (`:::widget{id=…}`, `drillme/widgets/<id>/`) where no other form can,
   with the plan's reason: it runs in a sandboxed frame with no network and
