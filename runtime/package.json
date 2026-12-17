@@ -1,6 +1,6 @@
 {
   "name": "drillme",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Serve a drillme course: lessons that read the real code, inline questions and a Socratic dialogue with your own coding agent.",
   "license": "MIT",
   "author": "Duong Nguyen",
