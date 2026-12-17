@@ -2,7 +2,6 @@ import type { CSSProperties } from 'preact';
 import { useState } from 'preact/hooks';
 import type {
   CodeBlock,
-  CodeTourBlock,
   DiagramBlock,
   HeadingBlock,
   TourStop,
@@ -208,48 +207,5 @@ export function StopCode({ stop, headStyle }: { stop: TourStop; headStyle?: CSSP
         </div>
       )}
     </>
-  );
-}
-
-/** The real code, read live by the server, one stop at a time. */
-export function CodeTour({ block }: { block: CodeTourBlock }) {
-  const [at, setAt] = useState(0);
-  const stop = block.stops[at];
-  if (stop === undefined) return null;
-  const many = block.stops.length > 1;
-  return (
-    <section class="code-card" aria-label={block.title || 'Code tour'}>
-      {block.title !== '' && (
-        <div style={{ padding: '14px 16px 0', background: 'var(--surface)' }}>
-          <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>{block.title}</h2>
-        </div>
-      )}
-      <StopCode
-        stop={stop}
-        {...(block.title !== '' ? { headStyle: { background: 'var(--surface)' } } : {})}
-      />
-      {stop.noteHtml !== '' && <div class="tour-note prose" {...html(stop.noteHtml)} />}
-      {many && (
-        <div class="tour-nav">
-          <button type="button" class="btn" disabled={at === 0} onClick={() => setAt(at - 1)}>
-            Back
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            disabled={at === block.stops.length - 1}
-            onClick={() => setAt(at + 1)}
-          >
-            Next stop
-          </button>
-          <div class="rail" aria-hidden="true">
-            <div class="rail-fill" style={{ width: `${((at + 1) / block.stops.length) * 100}%` }} />
-          </div>
-          <span class="muted" style={{ fontSize: '13px' }}>
-            Stop {at + 1} of {block.stops.length}
-          </span>
-        </div>
-      )}
-    </section>
   );
 }

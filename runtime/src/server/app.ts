@@ -8,7 +8,7 @@ import { claudeCode } from '@duongtdn/agent-cockpit/claude-code';
 import { cockpitFastify } from '@duongtdn/agent-cockpit/fastify';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { AgentRow } from '../agents.js';
+import type { AgentModel, AgentRow } from '../agents.js';
 import { cachedDrift } from '../course/drift.js';
 import { renderLesson } from '../course/lesson.js';
 import { type Course, FORMAT, loadCourse } from '../course/load.js';
@@ -26,11 +26,12 @@ import type {
   StatusView,
   WidgetBlock,
 } from '../shared/types.js';
-import { AskRefused, AskService, MOST_QUESTION } from './ask.js';
+import { AskRefused, AskService, linesAsked, MOST_QUESTION } from './ask.js';
 import { channel } from './channel.js';
 import { DialogueService } from './dialogue.js';
 import { ExtractService } from './extract.js';
 import { repoFiles } from './files.js';
+import { offered } from './models.js';
 
 /** The package's root: the nearest folder above this file with the package's `package.json`. */
 function findPackageRoot(): string {
@@ -61,6 +62,8 @@ export interface ServeOptions {
   root: string;
   port: number;
   agent: AgentRow;
+  /** The models offered on the page; the agent's own list when left out. */
+  models?: AgentModel[];
   /** Where the built web is; the package's own by default. */
   webDir?: string;
   /** For tests: the cockpit's state folder. */
@@ -96,8 +99,17 @@ export async function serve(options: ServeOptions): Promise<Served> {
     for (const listener of listeners) listener(event);
   };
 
+  const models = options.models ?? options.agent.models;
+  const modelIds = models.map((m) => m.id);
+  let model = offered(modelIds, await store.model(options.agent.id));
   let agent: AgentState = { kind: 'ready', agent: options.agent.name, tested: true };
-  const status = (): StatusView => ({ agent, problems: course.problems, runtimeFormat: FORMAT });
+  const status = (): StatusView => ({
+    agent,
+    models,
+    ...(model === undefined ? {} : { model }),
+    problems: course.problems,
+    runtimeFormat: FORMAT,
+  });
   const setAgent = (next: AgentState) => {
     agent = next;
     emit({ type: 'status', status: status() });
@@ -115,6 +127,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
     store,
     emit,
     moved: (source) => extract.touched(source),
+    models: modelIds,
     needsTrust: () => setAgent({ kind: 'needs-trust', agent: options.agent.name, directory: root }),
   });
 
@@ -123,6 +136,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
     store,
     emit,
     moved: (source, ended) => (ended ? void extract.now(source) : extract.touched(source)),
+    models: modelIds,
     needsTrust: () => setAgent({ kind: 'needs-trust', agent: options.agent.name, directory: root }),
   });
 
@@ -130,7 +144,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
     name: appName(root),
     directory: root,
     driver: claudeCode({ pluginDir: join(packageRoot, 'plugin') }),
-    jobs: [ask.job(), dialogues.job(), extract.job()],
+    jobs: [...ask.jobs(), ...dialogues.jobs(), extract.job()],
     channel,
     terminal: 'off',
     maxSessions: 4,
@@ -279,11 +293,34 @@ export async function serve(options: ServeOptions): Promise<Served> {
     return store.mark(body.data.lesson, body.data.what, body.data.version);
   });
 
+  const modelBody = z.object({ model: z.string().max(100).nullable() });
+  app.post('/api/model', async (request, reply) => {
+    if (!guard(request, reply)) return;
+    const body = modelBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad-model' });
+    const chosen = body.data.model ?? undefined;
+    if (chosen !== undefined && !modelIds.includes(chosen)) {
+      return reply.code(404).send({ error: 'no-model' });
+    }
+    await store.chooseModel(options.agent.id, chosen);
+    model = chosen;
+    emit({ type: 'status', status: status() });
+    return status();
+  });
+
   const askBody = z.object({
     thread: z.string().optional(),
     lesson: z.string().min(1),
     block: z.string().min(1).max(50),
     question: z.string().trim().min(1).max(MOST_QUESTION),
+    /** Lines of a code tour's stop, from 1 within the stop. */
+    lines: z
+      .object({
+        stop: z.number().int().min(0),
+        from: z.number().int().min(1),
+        to: z.number().int().min(1),
+      })
+      .optional(),
   });
   app.post('/api/ask', async (request, reply) => {
     if (!guard(request, reply)) return;
@@ -295,7 +332,14 @@ export async function serve(options: ServeOptions): Promise<Served> {
     let paragraph = '';
     let refs: string[] = [];
     let kind: 'ask' | 'find' = 'ask';
-    if (body.data.thread === undefined) {
+    let about: string | undefined;
+    const { lines, ...asked } = body.data;
+    if (body.data.thread === undefined && lines !== undefined) {
+      const view = await renderLesson(course, lesson);
+      const asked = linesAsked(view.blocks, body.data.block, lines);
+      if (asked === undefined) return reply.code(404).send({ error: 'no-lines' });
+      ({ about, paragraph, refs } = asked);
+    } else if (body.data.thread === undefined) {
       const view = await renderLesson(course, lesson);
       const block = view.blocks.find(
         (b): b is ProseBlock | CheckBlock | FindBlock | WidgetBlock =>
@@ -312,7 +356,14 @@ export async function serve(options: ServeOptions): Promise<Served> {
       if (block.kind === 'find-in-code') kind = 'find';
     }
     try {
-      const input = { ...body.data, paragraph, refs, kind };
+      const input = {
+        ...asked,
+        paragraph,
+        refs,
+        kind,
+        ...(about === undefined ? {} : { about }),
+        ...(model === undefined ? {} : { model }),
+      };
       if (input.thread === undefined) delete input.thread;
       return await ask.ask(input as Parameters<AskService['ask']>[0]);
     } catch (error) {
@@ -394,7 +445,11 @@ export async function serve(options: ServeOptions): Promise<Served> {
     if (!body.success) return reply.code(400).send({ error: 'bad-start' });
     if (agent.kind !== 'ready') return reply.code(409).send({ error: agent.kind });
     try {
-      return await dialogues.start({ outcome: request.params.id, ...body.data });
+      return await dialogues.start({
+        outcome: request.params.id,
+        ...body.data,
+        ...(model === undefined ? {} : { model }),
+      });
     } catch (error) {
       if (error instanceof AskRefused)
         return reply.code(409).send({ error: error.code, message: error.message });

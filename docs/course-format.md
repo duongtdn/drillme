@@ -195,6 +195,14 @@ Nothing is saved.
 - `:::code-tour[title]` shows the real code, read when the page opens:
   each `::stop{anchor=entity#name}` and the note that follows it. A tour of
   one stop is `:::code-tour{anchor=entity#name}` with its note as content.
+  After a stop's note, `::part{from="text" to="text"}` and the note that
+  follows mark a part of its code: from the first line holding `from`
+  (after the part before it, if it can) through the next line holding `to`
+  (`to` left out: that one line). A stop with parts shows its notes in a
+  panel beside the code: hovering a part marks it, a click shows its note.
+  A part whose text is no longer in the code is not shown, and
+  `drillme course check` names it. The reader can select any lines of the
+  code and ask about them.
 - `:::stepper[title]{flow=id}` animates a flow: each `::step{at=entity
   anchor=entity#name}` and the words that follow it. The page draws the
   steps' entities (and with `flow`, the flow's neighbours) as a diagram and
@@ -293,5 +301,7 @@ track, or `course`; update reworks the lesson, or the plan, accordingly.
 ## `.learner/`
 
 The learner's own, on their machine only: `progress.json` (the track
-chosen, each lesson opened and read, with the version read) and
-`conversations/` (their questions and the agent's answers).
+chosen, each lesson opened and read, with the version read),
+`settings.json` (the model chosen on the page, by agent) and
+`conversations/` (their questions and the agent's answers, each with the
+model it ran on).

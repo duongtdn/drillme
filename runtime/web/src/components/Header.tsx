@@ -89,6 +89,63 @@ function TrackSwitcher() {
   );
 }
 
+/** The model for new questions and dialogues: the agent's list, its own default first. */
+function ModelPicker() {
+  const app = useApp();
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  const status = app.status;
+  if (status === undefined || status.agent.kind === 'no-agent') return null;
+  const choices: { id: string | null; label: string; hint?: string }[] = [
+    { id: null, label: 'Default', hint: `${status.agent.agent}'s own setting` },
+    ...status.models.map((m) => ({ id: m.id, label: m.label })),
+  ];
+  const current = choices.find((c) => c.id === (status.model ?? null)) ?? choices[0];
+  return (
+    <div class="menu" ref={ref}>
+      <button
+        type="button"
+        class="btn"
+        style={{ background: 'var(--surface-2)' }}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        title="The model for new questions and dialogues; a conversation keeps its own"
+        onClick={() => setOpen(!open)}
+      >
+        Model: {current?.label}
+        <ChevronDown size={14} />
+      </button>
+      {open && (
+        <div class="menu-list" role="listbox" aria-label="Models">
+          <div class="menu-item muted" style={{ fontSize: '13px', cursor: 'default' }}>
+            For new questions and dialogues. A conversation keeps the model it started on.
+          </div>
+          {choices.map((c) => (
+            <button
+              type="button"
+              key={c.id ?? 'default'}
+              role="option"
+              aria-selected={c.id === (status.model ?? null)}
+              class="menu-item"
+              onClick={async () => {
+                setOpen(false);
+                app.setStatus(await api.chooseModel(c.id));
+              }}
+            >
+              <div style={{ fontWeight: 600 }}>{c.label}</div>
+              {c.hint !== undefined && (
+                <div class="muted" style={{ fontSize: '13px' }}>
+                  {c.hint}
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SearchBox() {
   const app = useApp();
   const [index, setIndex] = useState<SearchEntry[] | undefined>(undefined);
@@ -237,6 +294,7 @@ export function Header({ withCourse }: { withCourse: boolean }) {
           What I asked
         </button>
       )}
+      {withCourse && <ModelPicker />}
       <AgentPill />
       <button
         type="button"

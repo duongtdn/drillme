@@ -7,8 +7,9 @@ import { z } from 'zod';
 import { renderMarkdown } from '../course/lesson.js';
 import type { Course } from '../course/load.js';
 import type { LearnerStore } from '../learner/store.js';
-import type { AskThread, ServerEvent } from '../shared/types.js';
+import type { AskThread, Block, CodeTourBlock, ServerEvent } from '../shared/types.js';
 import type { Answer, channel } from './channel.js';
+import { jobId, offered, perModel } from './models.js';
 
 const THREAD = /^[a-z0-9]{12}$/;
 export const MOST_QUESTION = 4000;
@@ -90,6 +91,35 @@ export function firstPrompt(
     .join('\n');
 }
 
+/**
+ * Lines of a code tour's stop that a reader selected, as a question's
+ * context: what they read as (`src/a.ts:3–7`), the lines with where they
+ * are, and the entity the stop is at. Undefined when there are no such lines.
+ */
+export function linesAsked(
+  blocks: Block[],
+  block: string,
+  lines: { stop: number; from: number; to: number },
+): { about: string; paragraph: string; refs: string[] } | undefined {
+  const tour = blocks.find((b): b is CodeTourBlock => b.id === block && b.kind === 'code-tour');
+  const stop = tour?.stops[lines.stop];
+  const code = stop?.code.split('\n') ?? [];
+  if (stop === undefined || stop.problem !== undefined) return undefined;
+  if (lines.to < lines.from || lines.to > code.length) return undefined;
+  const first = stop.startLine + lines.from - 1;
+  const last = stop.startLine + lines.to - 1;
+  const range = first === last ? `${first}` : `${first}–${last}`;
+  return {
+    about: `${stop.path}:${range}`,
+    paragraph: [
+      `Lines ${range} of ${stop.repo}/${stop.path}, shown in the lesson's code tour "${tour?.title ?? ''}":`,
+      '',
+      ...code.slice(lines.from - 1, lines.to),
+    ].join('\n'),
+    refs: [stop.anchor.split('#')[0] ?? ''].filter((id) => id !== ''),
+  };
+}
+
 export function followUpPrompt(
   thread: string,
   question: string,
@@ -117,6 +147,8 @@ export interface AskDeps {
   needsTrust: () => void;
   /** A thread got an answer: harvest may take it in later. */
   moved?: (source: string) => void;
+  /** The models offered, by id: one job each. */
+  models?: string[];
 }
 
 /**
@@ -139,10 +171,15 @@ export class AskService {
     this.#deps = deps;
   }
 
-  /** The job the cockpit is created with. */
-  job(): Job {
+  /** The jobs the cockpit is created with: one per model offered. */
+  jobs(): Job[] {
+    return perModel((model) => this.job(model), this.#deps.models ?? []);
+  }
+
+  /** The job on a model; none: the agent's default. */
+  job(model?: string): Job {
     return {
-      id: 'ask',
+      id: jobId('ask', model),
       title: 'Answer a question about a lesson',
       args: askArgs,
       key: ({ thread }: AskArgs) => keyOf(thread),
@@ -155,6 +192,7 @@ export class AskService {
       driver: claudeCode.job({
         permissionMode: 'dontAsk',
         permissions: { allow: ['Read', 'Grep', 'Glob'] },
+        ...(model === undefined ? {} : { model }),
       }),
     } as Job;
   }
@@ -214,6 +252,10 @@ export class AskService {
     refs: string[];
     /** `find`: the learner gives a place for a find-in-code task. */
     kind?: 'ask' | 'find';
+    /** What was asked about, when not the block's text (lines of code). */
+    about?: string;
+    /** The model of a new thread; none: the agent's default. */
+    model?: string;
   }): Promise<AskThread> {
     const cockpit = this.#cockpit;
     if (cockpit === undefined) throw new Error('The cockpit is not started.');
@@ -241,7 +283,7 @@ export class AskService {
         );
         this.#delivered.add(thread.id);
       } catch (error) {
-        if (isCockpitError(error, 'unknown-key')) {
+        if (isCockpitError(error, 'unknown-key') || isCockpitError(error, 'unknown-job')) {
           // The cockpit forgot this thread (its state folder was cleared): start it again.
           await this.#start(cockpit, thread, input.question);
         } else {
@@ -266,6 +308,9 @@ export class AskService {
       refs: input.refs,
     };
     if (input.kind === 'find') thread.kind = 'find';
+    if (input.about !== undefined) thread.about = input.about;
+    const model = offered(this.#deps.models ?? [], input.model);
+    if (model !== undefined) thread.model = model;
     await this.#save(thread);
     this.#follow(id);
     await this.#start(cockpit, thread, input.question);
@@ -279,7 +324,7 @@ export class AskService {
   ): Promise<void> {
     this.#delivered.delete(thread.id);
     try {
-      await cockpit.run('ask', {
+      await cockpit.run(jobId('ask', offered(this.#deps.models ?? [], thread.model)), {
         thread: thread.id,
         lesson: thread.lesson,
         block: thread.block,

@@ -20,7 +20,10 @@ What a course gives the reader:
 - **The real code, live.** Code tours read the project's files when the
   page opens, so they show the code as it is now.
 - **Ask about any paragraph.** Your own coding agent answers from the code,
-  in read-only mode, and cites the files it read.
+  in read-only mode, and cites the files it read. You choose its model.
+- **Notes beside the code.** A code tour can split: the code on the left,
+  notes on the right. Point at a block of code to light it up, click it to
+  read what it does. Select any other lines to ask about them.
 - **Activities, not only reading.** Diagrams of the project's map, flows
   that animate step by step, predict-then-check questions, "find it in the
   code" tasks, and custom widgets when nothing else can show an idea.
@@ -101,7 +104,11 @@ On the page:
 - **Choose a track** on the welcome page, then read lesson by lesson. The
   sidebar shows where you are, and the course remembers what you read.
 - **Ask:** the button in the margin of each paragraph. Questions the course
-  already answered show first; then your agent answers.
+  already answered show first; then your agent answers. In a code tour,
+  select lines of code to ask about them.
+- **Model:** in the header, the model for new questions and dialogues: your
+  agent's default, or one of its models. A conversation keeps the model it
+  started on. To offer other models, see [runtime/README.md](runtime/README.md#the-model).
 - **Talk an outcome through:** a lesson can end with a dialogue, on a page
   of its own.
 - **What I asked:** a drawer that shows what your questions could add to

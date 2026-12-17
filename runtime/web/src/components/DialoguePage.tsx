@@ -3,6 +3,7 @@ import type { DialogueBlock, DialogueView } from '../../../src/shared/types';
 import { ApiError, api } from '../api';
 import { lessonPath, onLink } from '../router';
 import { agentAvailability, useApp } from '../state';
+import { modelLabel } from './Ask';
 import { readLine } from './agentForms';
 import { html } from './blocks';
 
@@ -246,7 +247,10 @@ export function DialoguePage({ outcome, from }: { outcome: string; from: string 
                     </div>
                   ) : (
                     <div class="turn-agent dialogue-agent" key={turn.at}>
-                      <div class="turn-meta">Agent{readLine(turn.read)}</div>
+                      <div class="turn-meta">
+                        Agent · {modelLabel(app.status?.models, dialogue.model)}
+                        {readLine(turn.read)}
+                      </div>
                       <div class="prose" {...html(turn.html ?? '')} />
                     </div>
                   ),

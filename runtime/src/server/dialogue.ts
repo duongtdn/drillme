@@ -7,6 +7,7 @@ import type { LearnerStore } from '../learner/store.js';
 import type { DialogueTurn, DialogueView, ServerEvent } from '../shared/types.js';
 import { AskRefused, readingSummary, whenFree } from './ask.js';
 import type { channel, Reply, Said, WrapUp } from './channel.js';
+import { jobId, offered, perModel } from './models.js';
 
 export const dialogueArgs = z.object({
   outcome: z.string().min(1).max(200),
@@ -100,6 +101,8 @@ export interface DialogueDeps {
   needsTrust: () => void;
   /** The dialogue moved, or ended: harvest takes it in later, or now. */
   moved?: (source: string, ended: boolean) => void;
+  /** The models offered, by id: one job each. */
+  models?: string[];
 }
 
 /**
@@ -126,9 +129,15 @@ export class DialogueService {
     this.#deps = deps;
   }
 
-  job(): Job {
+  /** The jobs the cockpit is created with: one per model offered. */
+  jobs(): Job[] {
+    return perModel((model) => this.job(model), this.#deps.models ?? []);
+  }
+
+  /** The job on a model; none: the agent's default. */
+  job(model?: string): Job {
     return {
-      id: 'dialogue',
+      id: jobId('dialogue', model),
       title: 'Talk a learner through an outcome',
       args: dialogueArgs,
       key: ({ outcome }: DialogueArgs) => keyOf(outcome),
@@ -137,6 +146,7 @@ export class DialogueService {
       driver: claudeCode.job({
         permissionMode: 'dontAsk',
         permissions: { allow: ['Read', 'Grep', 'Glob'] },
+        ...(model === undefined ? {} : { model }),
       }),
     } as Job;
   }
@@ -184,7 +194,13 @@ export class DialogueService {
   }
 
   /** Opens an outcome's dialogue: the one kept, or a new one (`fresh`: start over). */
-  async start(input: { outcome: string; lesson: string; fresh: boolean }): Promise<DialogueView> {
+  async start(input: {
+    outcome: string;
+    lesson: string;
+    fresh: boolean;
+    /** The model of a new dialogue; none: the agent's default. */
+    model?: string;
+  }): Promise<DialogueView> {
     const cockpit = this.#cockpit;
     if (cockpit === undefined) throw new Error('The cockpit is not started.');
     const course = this.#deps.course();
@@ -202,16 +218,27 @@ export class DialogueService {
       threads: [],
       state: 'thinking',
     };
+    const model = offered(this.#deps.models ?? [], input.model);
+    if (model !== undefined) dialogue.model = model;
     await this.#save(dialogue);
     this.#follow(dialogue.id);
     try {
       await this.#deliver(dialogue.id, () =>
-        cockpit.run('dialogue', { outcome: dialogue.id, lesson: dialogue.lesson }, { fresh: true }),
+        cockpit.run(
+          this.#jobOf(dialogue),
+          { outcome: dialogue.id, lesson: dialogue.lesson },
+          { fresh: true },
+        ),
       );
     } catch (error) {
       await this.#fail(dialogue, error);
     }
     return dialogue;
+  }
+
+  /** The job a dialogue runs on: its model's, while it is offered. */
+  #jobOf(dialogue: DialogueView): string {
+    return jobId('dialogue', offered(this.#deps.models ?? [], dialogue.model));
   }
 
   /** Runs what hands the agent its turn, and marks the turn delivered once it took it. */
@@ -262,7 +289,8 @@ export class DialogueService {
     try {
       await this.#deliver(dialogue.id, () =>
         whenFree(
-          () => cockpit.run('dialogue', { outcome: dialogue.id, lesson: dialogue.lesson }),
+          () =>
+            cockpit.run(this.#jobOf(dialogue), { outcome: dialogue.id, lesson: dialogue.lesson }),
           10,
         ),
       );
@@ -272,7 +300,7 @@ export class DialogueService {
         try {
           await this.#deliver(dialogue.id, () =>
             cockpit.run(
-              'dialogue',
+              this.#jobOf(dialogue),
               { outcome: dialogue.id, lesson: dialogue.lesson },
               { fresh: true },
             ),

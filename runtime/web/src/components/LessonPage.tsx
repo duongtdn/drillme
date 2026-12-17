@@ -6,7 +6,8 @@ import { lessonPath, onLink } from '../router';
 import { currentTrack, lessonState, lessonsOf, useApp } from '../state';
 import { Prose } from './Ask';
 import { DialogueCard, FindInCode } from './agentForms';
-import { Code, CodeTour, Diagram, Heading, Unsupported } from './blocks';
+import { Code, Diagram, Heading, Unsupported } from './blocks';
+import { CodeTour } from './CodeTour';
 import { Feedback } from './Feedback';
 import { Check, Stepper } from './forms';
 import { Sidebar } from './Sidebar';
@@ -308,7 +309,7 @@ export function LessonPage({ id }: { id: string }) {
                   case 'diagram':
                     return <Diagram key={block.id} block={block} />;
                   case 'code-tour':
-                    return <CodeTour key={block.id} block={block} />;
+                    return <CodeTour key={block.id} lesson={id} block={block} qna={shown.qna} />;
                   case 'stepper':
                     return <Stepper key={block.id} block={block} />;
                   case 'predict':

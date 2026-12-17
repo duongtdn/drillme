@@ -82,6 +82,27 @@ The server's only entry point: it checks the name and nothing else.
   stop needs an anchor in the map: add one to the entity if needed (and
   check it). A few lines of code in a code block only for what is not in
   the project (a command to run, a shape to compare).
+- **Notes beside the code.** A stop of more than about eight lines that
+  does two or more things gets parts: after the stop's own note (what the
+  whole does, one or two sentences), each `::part{from="<text>"
+  to="<text>"}` and its note. The page then splits: the code, and a panel
+  where the reader clicks a part to read its note.
+  ```markdown
+  ::stop{anchor=unit.server#handle}
+  The server's only entry point.
+  ::part{from="if (!body.name)"}
+  No name: it throws, before anything is recorded.
+  ::part{from="store.add(" to="return 1"}
+  It hands the event to the store, and answers 1.
+  ```
+  - A part is one idea, not one statement: two to five parts a stop, in
+    the code's order. Lines no part covers are fine; the reader can select
+    any lines and ask about them.
+  - `from` and `to` are text from the first and last lines of the part,
+    found in the stop's code: choose a distinctive piece that will survive
+    small edits (`store.add(`, not `}` or `return`). `to` left out: one
+    line. `course check` names a part whose text is not found.
+  - A part's note is a claim like any other: checked against the code.
 - **Diagrams** draw the map: `{around=<id> depth=1|2}` or `{ids="a b c"}`;
   `direction=TB` top to bottom; `highlight="a b"` marks parts of what is
   drawn. A diagram that needs a relation the map

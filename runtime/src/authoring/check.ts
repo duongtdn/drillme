@@ -112,6 +112,13 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
               message: `code tour stop ${stop.anchor} is cut at 60 lines: anchor something smaller.`,
             });
           }
+          for (const part of stop.lost ?? []) {
+            findings.push({
+              level: 'warning',
+              where: lesson.file,
+              message: `code tour stop ${stop.anchor}: the part ${part} is not in its code (the code moved?); it is not shown. /drillme:update rewrites it.`,
+            });
+          }
         }
       } else if (block.kind === 'stepper') {
         const where = `stepper "${block.title}"`;

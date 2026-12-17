@@ -2,6 +2,11 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { AskThread, DialogueView, LessonProgress, ProgressView } from '../shared/types.js';
 
+/** The learner's settings: the model chosen, by agent id. */
+interface Settings {
+  models?: Record<string, string>;
+}
+
 /**
  * The learner's own files, in `drillme/.learner/`: never shared, kept on
  * this machine. Writes go through a temporary file, so a stop mid-write
@@ -65,6 +70,22 @@ export class LearnerStore {
     progress.current = lesson;
     await this.#write(join(this.folder, 'progress.json'), progress);
     return progress;
+  }
+
+  /** The model chosen for an agent (its id), kept in `settings.json`; none: the agent's default. */
+  async model(agent: string): Promise<string | undefined> {
+    const settings = await this.#read<Settings>(join(this.folder, 'settings.json'));
+    const model = settings?.models?.[agent];
+    return typeof model === 'string' ? model : undefined;
+  }
+
+  async chooseModel(agent: string, model: string | undefined): Promise<void> {
+    const file = join(this.folder, 'settings.json');
+    const settings = (await this.#read<Settings>(file)) ?? {};
+    const models = { ...(settings.models ?? {}) };
+    if (model === undefined) delete models[agent];
+    else models[agent] = model;
+    await this.#write(file, { ...settings, models });
   }
 
   #threadFile(id: string): string {

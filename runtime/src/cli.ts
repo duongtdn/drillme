@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { chooseAgent } from './agents.js';
+import { chooseAgent, modelsOf, readConfig } from './agents.js';
 import { doctor, printChecks } from './doctor.js';
 
 const HELP = `drillme — serve a course that teaches a codebase
@@ -103,7 +103,7 @@ export async function main(argv: string[]): Promise<number> {
   const { serve } = await import('./server/app.js');
   let served: Awaited<ReturnType<typeof serve>>;
   try {
-    served = await serve({ root, port, agent });
+    served = await serve({ root, port, agent, models: modelsOf(agent, await readConfig()) });
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'EADDRINUSE') {

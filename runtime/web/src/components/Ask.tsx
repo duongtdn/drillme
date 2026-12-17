@@ -13,19 +13,26 @@ import { agentAvailability, useApp } from '../state';
 
 const html = (value: string) => ({ dangerouslySetInnerHTML: { __html: value } });
 
-function citations(thread: AskThread, index: number): string {
+/** A model's label, as the agent's list gives it; none: the agent's default. */
+export function modelLabel(models: { id: string; label: string }[] | undefined, id?: string) {
+  if (id === undefined) return 'Default model';
+  return models?.find((m) => m.id === id)?.label ?? id;
+}
+
+function citations(thread: AskThread, index: number, model: string): string {
   const turn = thread.turns[index];
   const read = turn?.read ?? [];
-  if (read.length === 0) return 'Agent';
+  if (read.length === 0) return `Agent · ${model}`;
   const files = read.map(
     (c) => `${c.repo ? `${c.repo}/` : ''}${c.path}${c.line ? `:${c.line}` : ''}`,
   );
-  return `Agent · read ${files.slice(0, 3).join(', ')}${files.length > 3 ? ` and ${files.length - 3} more` : ''}`;
+  return `Agent · ${model} · read ${files.slice(0, 3).join(', ')}${files.length > 3 ? ` and ${files.length - 3} more` : ''}`;
 }
 
 function Thread({ thread, quiet }: { thread: AskThread; quiet: boolean }) {
   const app = useApp();
   const reading = app.reading.get(thread.id);
+  const model = modelLabel(app.status?.models, thread.model);
   return (
     <>
       {thread.turns.map((turn, index) =>
@@ -35,7 +42,7 @@ function Thread({ thread, quiet }: { thread: AskThread; quiet: boolean }) {
           </div>
         ) : (
           <div class="turn-agent" key={turn.at}>
-            <div class="turn-meta">{citations(thread, index)}</div>
+            <div class="turn-meta">{citations(thread, index, model)}</div>
             <div class="prose" {...html(turn.html ?? '')} />
           </div>
         ),
@@ -141,6 +148,7 @@ export function AskPanel({
   focus,
   initial = '',
   label = 'Ask about this paragraph',
+  lines,
 }: {
   lesson: string;
   block: Askable;
@@ -148,11 +156,13 @@ export function AskPanel({
   focus: boolean;
   initial?: string;
   label?: string;
+  /** Lines of a code tour's stop, and how they read (`src/a.ts:3–7`): the threads on them. */
+  lines?: { stop: number; from: number; to: number; about: string };
 }) {
   const app = useApp();
   const available = agentAvailability(app);
   const threads = [...app.threads.values()].filter(
-    (t) => t.lesson === lesson && t.block === block.id,
+    (t) => t.lesson === lesson && t.block === block.id && t.about === lines?.about,
   );
   const last = threads.at(-1);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -162,6 +172,9 @@ export function AskPanel({
     try {
       const input: Parameters<typeof api.ask>[0] = { lesson, block: block.id, question };
       if (last !== undefined) input.thread = last.id;
+      else if (lines !== undefined) {
+        input.lines = { stop: lines.stop, from: lines.from, to: lines.to };
+      }
       app.putThread(await api.ask(input));
     } catch (failure) {
       setError(

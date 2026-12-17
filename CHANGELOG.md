@@ -36,6 +36,17 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- The reader chooses the model. The page's header offers the agent's
+  models (Claude Code: Opus, Sonnet, Haiku), its own default first, for
+  new questions and dialogues; a conversation keeps the model it started
+  on and says which. The list is the agent's, and
+  `~/.config/drillme/config.json` may replace it (`models`, by agent id).
+- Notes beside the code. A code tour stop may hold parts,
+  `::part{from="…" to="…"}`, found by their text in the stop's code: the
+  page splits into the code and a panel, a part lights up under the
+  pointer and a click shows its note. Any lines can be selected and asked
+  about. `course check` names a part whose text is gone, and
+  `/drillme:update` rewrites it.
 - Custom widgets. A lesson may show a widget of its own
   (`:::widget{id=…}`, `drillme/widgets/<id>/`) where no other form can,
   with the plan's reason: it runs in a sandboxed frame with no network and

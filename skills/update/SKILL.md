@@ -115,6 +115,9 @@ now open with "where this sits" (`build.md`, "Lead the reader in"). For each, ou
    far as it goes and as `build.md` says to write (more is not better: a
    lesson "too dense" gets shorter and steadier, not longer); keep what
    worked.
+   A code tour part whose text is gone (`course check`: "the part … is
+   not in its code"): find where that idea now sits and rewrite its
+   `from`/`to`, or its note, or drop it.
 2. When the change matters to a learner who read it before, add at the
    top of its frontmatter `changes`, newest first:
    `- { at: <today, YYYY-MM-DD>, what: "<one or two sentences: what is now different, for the learner>" }`.

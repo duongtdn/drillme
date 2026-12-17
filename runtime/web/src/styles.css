@@ -743,6 +743,109 @@ h3.block-heading {
   margin: 0;
 }
 
+/* A stop with parts: the code, and beside it the notes. Narrow: the notes go under. */
+.tour-split {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+}
+.tour-code {
+  min-width: 0;
+}
+.tour-split .tour-code {
+  flex: 3 1 460px;
+}
+.tour-code.has-parts .line {
+  display: inline-block;
+  min-width: 100%;
+  margin: 0 -16px;
+  padding: 0 16px;
+  box-sizing: content-box;
+}
+.tour-code.has-parts .line.in-part {
+  box-shadow: inset 3px 0 var(--border);
+  cursor: pointer;
+}
+.tour-code .line.part-hover {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 var(--mint);
+}
+.tour-code .line.part-on {
+  background: var(--mint-soft);
+  box-shadow: inset 3px 0 var(--mint-text);
+}
+.tour-code .line.lines-on {
+  background: var(--warn-soft);
+}
+.tour-panel {
+  flex: 2 1 260px;
+  min-width: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 14px;
+}
+@media (max-width: 1000px) {
+  .tour-panel {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+.tour-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.tour-panel-hint {
+  margin-left: auto;
+  font-size: 12px;
+}
+.part-chip {
+  min-width: 28px;
+  min-height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+}
+.part-chip:hover {
+  background: var(--surface-2);
+}
+.part-chip.on {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--on-mint);
+}
+.tour-panel-note {
+  padding: 12px 16px;
+}
+.tour-panel-note > :first-child {
+  margin-top: 0;
+}
+.tour-panel-note > :last-child {
+  margin-bottom: 0;
+}
+.tour-lines {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.tour-panel .tour-lines {
+  border-top: none;
+}
+.tour-lines-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .tour-nav {
   display: flex;
   align-items: center;

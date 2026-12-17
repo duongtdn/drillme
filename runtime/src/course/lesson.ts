@@ -100,8 +100,53 @@ function labelOf(node: Directive): { label: string; rest: RootContent[] } {
 const list = (value: string | null | undefined) =>
   (value ?? '').split(/[\s,]+/).filter((item) => item !== '');
 
+interface PartDraft {
+  from: string;
+  to: string;
+  note: RootContent[];
+}
+
+/** Splits a stop's content: its own note, then each `::part{from="…" to="…"}` and the note after it. */
+function partsOf(note: RootContent[]): { own: RootContent[]; parts: PartDraft[] } {
+  const own: RootContent[] = [];
+  const parts: PartDraft[] = [];
+  for (const node of note) {
+    if (node.type === 'leafDirective' && node.name === 'part') {
+      parts.push({ from: node.attributes?.from ?? '', to: node.attributes?.to ?? '', note: [] });
+    } else {
+      (parts.at(-1)?.note ?? own).push(node);
+    }
+  }
+  return { own, parts };
+}
+
+/**
+ * Finds a part in a stop's lines: the first line holding `from`, after the
+ * part before it if it can, then the next line holding `to` (none: that
+ * line alone). Lines count from 1. Undefined when its text is gone.
+ */
+export function findPart(
+  lines: string[],
+  from: string,
+  to = '',
+  after = 0,
+): { from: number; to: number } | undefined {
+  if (from.trim() === '') return undefined;
+  const start = (since: number) => lines.findIndex((line, i) => i >= since && line.includes(from));
+  let first = start(after);
+  if (first < 0) first = start(0);
+  if (first < 0) return undefined;
+  if (to.trim() === '') return { from: first + 1, to: first + 1 };
+  const last = lines.findIndex((line, i) => i >= first && line.includes(to));
+  return last < 0 ? undefined : { from: first + 1, to: last + 1 };
+}
+
+const partName = (part: PartDraft) =>
+  part.to === '' ? `"${part.from}"` : `"${part.from}" … "${part.to}"`;
+
 async function stopOf(course: Course, ref: string, note: RootContent[]): Promise<TourStop> {
-  const noteHtml = note.length > 0 ? render(note).html : '';
+  const { own, parts } = partsOf(note);
+  const noteHtml = own.length > 0 ? render(own).html : '';
   try {
     const anchor = findAnchor(course, ref);
     const code = await resolveAnchor(course, anchor);
@@ -113,9 +158,23 @@ async function stopOf(course: Course, ref: string, note: RootContent[]): Promise
       html: await highlight(code.lines.join('\n'), languageOf(code.path)),
       source: code.source,
       noteHtml,
+      code: code.lines.join('\n'),
       truncated: code.truncated,
     };
     if (code.commit !== undefined) stop.commit = code.commit;
+    if (parts.length > 0) {
+      stop.parts = [];
+      let after = 0;
+      for (const part of parts) {
+        const found = findPart(code.lines, part.from, part.to, after);
+        if (found === undefined) {
+          stop.lost = [...(stop.lost ?? []), partName(part)];
+          continue;
+        }
+        after = found.to;
+        stop.parts.push({ ...found, noteHtml: render(part.note).html });
+      }
+    }
     return stop;
   } catch (error) {
     if (!(error instanceof AnchorProblem)) throw error;
@@ -127,6 +186,7 @@ async function stopOf(course: Course, ref: string, note: RootContent[]): Promise
       html: '',
       source: 'live',
       noteHtml,
+      code: '',
       truncated: false,
       problem: error.message,
     };

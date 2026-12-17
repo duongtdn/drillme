@@ -132,8 +132,21 @@ export interface TourStop {
   source: 'live' | 'built';
   commit?: string;
   noteHtml: string;
+  /** The lines shown, as text. */
+  code: string;
+  /** Parts of the code with a note each, found by their text; in the order written. */
+  parts?: TourPart[];
+  /** Parts whose text is no longer in the code: not shown. */
+  lost?: string[];
   truncated: boolean;
   problem?: string;
+}
+
+/** A part of a stop's code: its lines, counted from 1 within the stop, and its note. */
+export interface TourPart {
+  from: number;
+  to: number;
+  noteHtml: string;
 }
 
 export interface CodeTourBlock {
@@ -283,8 +296,18 @@ export type AgentState =
   | { kind: 'no-agent'; agent: string; reason: string }
   | { kind: 'needs-trust'; agent: string; directory: string };
 
+export interface ModelView {
+  /** In the agent's own names. */
+  id: string;
+  label: string;
+}
+
 export interface StatusView {
   agent: AgentState;
+  /** The models the reader may choose, the agent's default aside. */
+  models: ModelView[];
+  /** The model chosen for new questions and dialogues; none: the agent's default. */
+  model?: string;
   /** Problems found in the course folder, for whoever maintains it. */
   problems: string[];
   runtimeFormat: number;
@@ -312,6 +335,10 @@ export interface AskThread {
   kind?: 'ask' | 'find';
   lesson: string;
   block: string;
+  /** What was asked about, when it is not the block's text: lines of code, e.g. `src/a.ts:3–7`. */
+  about?: string;
+  /** The model the thread runs on; none: the agent's default. */
+  model?: string;
   turns: AskTurn[];
   /** `thinking` while the agent works on the last question. */
   state: 'thinking' | 'answered' | 'failed';
@@ -350,6 +377,8 @@ export interface DialogueView {
   lesson: string;
   /** Grows with every change, so that the page keeps the newest it was given. */
   rev: number;
+  /** The model the dialogue runs on; none: the agent's default. */
+  model?: string;
   turns: DialogueTurn[];
   threads: DialogueThread[];
   /** `thinking`: the agent's turn; `waiting`: the learner's; `ended`: wrapped up. */

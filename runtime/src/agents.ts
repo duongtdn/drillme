@@ -6,6 +6,12 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
+/** A model the reader may choose, in the agent's own names. */
+export interface AgentModel {
+  id: string;
+  label: string;
+}
+
 /**
  * What drillme needs to know of a coding agent. Adding an agent is a
  * cockpit driver and a row here; the course itself names no agent.
@@ -18,6 +24,12 @@ export interface AgentRow {
   trusts(directory: string): Promise<boolean | undefined>;
   trustAdvice(directory: string): string;
   installAdvice: string;
+  /**
+   * The models offered on the page, in the agent's own names; the agent's
+   * own default always comes first, as "Default". `~/.config/drillme/config.json`
+   * may replace the list (`models`, by agent id).
+   */
+  models: AgentModel[];
 }
 
 async function claudeTrusts(directory: string): Promise<boolean | undefined> {
@@ -42,11 +54,38 @@ export const AGENTS: AgentRow[] = [
     trustAdvice: (directory) =>
       `Run \`claude\` once in ${directory}, choose "Yes, I trust this folder", then exit it.`,
     installAdvice: 'Install Claude Code (https://code.claude.com) and log in with `claude`.',
+    // Aliases: they follow the newest model of each family.
+    models: [
+      { id: 'opus', label: 'Opus' },
+      { id: 'sonnet', label: 'Sonnet' },
+      { id: 'haiku', label: 'Haiku' },
+    ],
   },
 ];
 
 export interface ConfigFile {
   agent?: string;
+  /** The models offered for an agent, by its id, in place of drillme's list. */
+  models?: Record<string, unknown>;
+}
+
+const MODEL_ID = /^[A-Za-z0-9._:\-[\]/@]{1,100}$/;
+
+/** The models offered for an agent: the config's list for it, if it is a good one, else the row's. */
+export function modelsOf(row: AgentRow, config: ConfigFile): AgentModel[] {
+  const given = config.models?.[row.id];
+  if (!Array.isArray(given)) return row.models;
+  const models: AgentModel[] = [];
+  for (const entry of given) {
+    const id = typeof entry === 'string' ? entry : (entry as { id?: unknown } | null)?.id;
+    if (typeof id !== 'string' || !MODEL_ID.test(id) || models.some((m) => m.id === id)) continue;
+    const label = (entry as { label?: unknown } | null)?.label;
+    models.push({
+      id,
+      label: typeof label === 'string' && label.trim() !== '' ? label.trim() : id,
+    });
+  }
+  return models;
 }
 
 export async function readConfig(): Promise<ConfigFile> {

@@ -45,6 +45,18 @@ drillme doctor [--dir <project>] [--agent <id>]
 - `--agent`: the agent (`claude-code`); else `agent` in
   `~/.config/drillme/config.json`; else the one installed.
 
+## The model
+
+The page's header chooses the model for new questions and dialogues: the
+agent's own default, or one of the agent's models (Claude Code: Opus,
+Sonnet, Haiku, which follow the newest of each). A conversation keeps the
+model it started on. To offer other models, list them by agent in
+`~/.config/drillme/config.json`:
+
+```json
+{ "models": { "claude-code": ["opus", { "id": "claude-sonnet-5-5", "label": "Sonnet 5.5" }] } }
+```
+
 ## What stays on your machine
 
 Your progress and your questions are kept in `drillme/.learner/`, which

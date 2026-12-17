@@ -48,8 +48,15 @@ export const api = {
   threads: (lesson: string) =>
     call<AskThread[]>(`/api/lessons/${encodeURIComponent(lesson)}/threads`),
   search: () => call<SearchEntry[]>('/api/search'),
-  ask: (input: { thread?: string; lesson: string; block: string; question: string }) =>
-    call<AskThread>('/api/ask', input),
+  ask: (input: {
+    thread?: string;
+    lesson: string;
+    block: string;
+    question: string;
+    /** Lines of a code tour's stop, from 1 within the stop. */
+    lines?: { stop: number; from: number; to: number };
+  }) => call<AskThread>('/api/ask', input),
+  chooseModel: (model: string | null) => call<StatusView>('/api/model', { model }),
   files: () => call<string[]>('/api/files'),
   harvest: () => call<HarvestView>('/api/harvest'),
   refreshHarvest: () => call<HarvestView>('/api/harvest/refresh', {}),
