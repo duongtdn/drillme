@@ -26,7 +26,8 @@ What a course gives the reader:
   read what it does. Select any other lines to ask about them.
 - **Activities, not only reading.** Diagrams of the project's map, flows
   that animate step by step, sequence, state and activity diagrams that
-  play scenario by scenario (and that you can drive yourself),
+  play scenario by scenario (and that you can drive yourself), each
+  expandable to fill the window,
   predict-then-check questions, "find it in the code" tasks, and custom
   widgets when nothing else can show an idea.
 - **A dialogue with no score.** You talk an outcome through with the agent,

@@ -2122,3 +2122,210 @@ body.order-dragging * {
 .folded-title {
   font-size: 14px;
 }
+
+/* Expand: a drawing card fills the window, the same card, its state kept. */
+.expandable {
+  position: relative;
+}
+.expand-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0.7;
+  transition:
+    opacity 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.expandable:hover > .expand-btn,
+.expand-btn:focus-visible,
+.expanded > .expand-btn {
+  opacity: 1;
+}
+.expand-btn:hover {
+  color: var(--text);
+  border-color: var(--mint);
+}
+.expand-btn path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.expandable > .card-head {
+  padding-right: 64px;
+}
+.expandable.check > .check-kicker {
+  padding-right: 44px;
+}
+.code-card.expandable > .expand-btn {
+  top: 4px;
+  right: 8px;
+}
+.code-card.expandable .code-head,
+.code-card.expandable > div[style]:first-of-type {
+  padding-right: 52px !important;
+}
+.diagram-card.expandable:not(:has(> .card-head)) > .diagram {
+  padding-top: 52px;
+}
+
+body.has-expanded {
+  overflow: hidden;
+}
+.expanded {
+  position: fixed;
+  inset: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: auto;
+  outline: none;
+  box-shadow:
+    0 0 0 100vmax rgba(8, 18, 15, 0.55),
+    0 24px 64px rgba(0, 0, 0, 0.3);
+  animation: expand-in 0.18s ease-out;
+}
+@keyframes expand-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .expanded {
+    animation: none;
+  }
+}
+@media (max-width: 700px) {
+  .expanded {
+    inset: 0;
+    border-radius: 0;
+  }
+}
+/* A drawing grows to the room it has, at most 1.8 times its size. */
+.expanded .beh-canvas svg,
+.expanded .diagram svg {
+  width: 100%;
+  height: 100%;
+  max-width: calc(var(--w) * 1.8);
+  max-height: calc(var(--h) * 1.8);
+}
+
+.behaviour.expanded .beh-split {
+  flex: 1;
+  min-height: 0;
+}
+.behaviour.expanded .beh-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+@media (min-width: 900px) {
+  .behaviour.expanded .beh-split {
+    flex-wrap: nowrap;
+  }
+  .behaviour.expanded .beh-canvas {
+    flex: 1 1 auto;
+  }
+  .behaviour.expanded .beh-panel {
+    flex: 0 0 min(400px, 32%);
+    overflow-y: auto;
+  }
+}
+@media (max-width: 899px) {
+  .behaviour.expanded .beh-split {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .behaviour.expanded .beh-canvas {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .behaviour.expanded .beh-panel {
+    flex: 0 1 auto;
+    max-height: 40%;
+    overflow-y: auto;
+  }
+}
+
+.diagram-card.expanded .diagram {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepper.expanded {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(420px, 34%);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.stepper.expanded > * {
+  grid-column: 1 / -1;
+}
+.stepper.expanded > .diagram {
+  grid-column: 1;
+  grid-row: 2 / 4;
+  border-right: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+.stepper.expanded > .card-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.stepper.expanded > .stepper-text {
+  grid-column: 2;
+  grid-row: 2;
+  padding-top: 16px;
+}
+.stepper.expanded > .stepper-code {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: start;
+  max-height: 100%;
+  overflow: auto;
+}
+.stepper.expanded > .tour-nav {
+  grid-row: 4;
+}
+
+.code-card.expanded .code-body pre.shiki {
+  font-size: 14px;
+}
+/* The code takes the room; the notes beside it, the steps at the bottom. */
+.code-card.expanded > .tour-split,
+.code-card.expanded > .tour-code {
+  flex: 1 0 auto;
+}
+.code-card.expanded > .tour-split > .tour-code {
+  background: var(--code);
+}
+.code-card.expanded > .tour-nav {
+  position: sticky;
+  bottom: 0;
+}
+
+.widget.expanded .widget-frame {
+  flex: 1 1 auto;
+  min-height: 60vh;
+  height: auto !important;
+}

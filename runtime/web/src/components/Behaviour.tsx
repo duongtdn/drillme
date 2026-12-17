@@ -6,6 +6,7 @@ import type {
   TourStop,
 } from '../../../src/shared/types';
 import { html, StopCode, SvgLabel } from './blocks';
+import { useExpand, useStepKeys } from './Expand';
 import { along, ease, PLAY_MS, reducedMotion, TRAVEL_MS } from './forms';
 
 type Point = { x: number; y: number };
@@ -234,8 +235,33 @@ export function Behaviour({ block }: { block: BehaviourBlock }) {
           .join(' ')
   }`;
 
+  const togglePlay = () => {
+    if (steps.length === 0) return;
+    if (playing) setPlaying(false);
+    else {
+      if (at >= steps.length - 1) go(-1, true);
+      setPlaying(true);
+    }
+  };
+  const expand = useExpand('diagram');
+  useStepKeys(expand.expanded && !driving, {
+    back: () => {
+      if (at >= 0) go(at - 1);
+    },
+    next: () => {
+      if (at < steps.length - 1) go(at + 1);
+    },
+    play: togglePlay,
+  });
+
   return (
-    <section class={`card behaviour behaviour-${block.kind}`} aria-label={block.title || label}>
+    <section
+      ref={expand.ref}
+      tabIndex={-1}
+      class={`card behaviour behaviour-${block.kind}${expand.cls}`}
+      aria-label={block.title || label}
+    >
+      {expand.button}
       <div class="card-head">
         <h2>{block.title}</h2>
         <span class="muted" style={{ fontSize: '13px' }}>
@@ -250,6 +276,7 @@ export function Behaviour({ block }: { block: BehaviourBlock }) {
           <svg
             viewBox={`0 0 ${block.width} ${block.height}`}
             width={block.width}
+            style={{ '--w': `${block.width}px`, '--h': `${block.height}px` }}
             role="img"
             aria-label={label}
           >
@@ -409,13 +436,7 @@ export function Behaviour({ block }: { block: BehaviourBlock }) {
             class="btn"
             aria-pressed={playing}
             disabled={steps.length === 0}
-            onClick={() => {
-              if (playing) setPlaying(false);
-              else {
-                if (at >= steps.length - 1) go(-1, true);
-                setPlaying(true);
-              }
-            }}
+            onClick={togglePlay}
           >
             {playing ? 'Pause' : 'Play'}
           </button>

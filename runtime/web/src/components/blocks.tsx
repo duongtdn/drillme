@@ -7,6 +7,7 @@ import type {
   TourStop,
   UnsupportedBlock,
 } from '../../../src/shared/types';
+import { useExpand } from './Expand';
 
 /**
  * A label of a few lines in an SVG shape: `x` is its left edge (`start`) or
@@ -111,6 +112,7 @@ export function DiagramSvg({
     <svg
       viewBox={`0 0 ${block.width} ${block.height}`}
       width={block.width}
+      style={{ '--w': `${block.width}px`, '--h': `${block.height}px` }}
       role="img"
       aria-label={label}
     >
@@ -202,8 +204,15 @@ export function Diagram({ block }: { block: DiagramBlock }) {
       return `${from} ${e.label} ${to}.`;
     })
     .join(' ')}`;
+  const expand = useExpand('diagram');
   return (
-    <section class="card" aria-label={block.title || 'Diagram'}>
+    <section
+      ref={expand.ref}
+      tabIndex={-1}
+      class={`card diagram-card${expand.cls}`}
+      aria-label={block.title || 'Diagram'}
+    >
+      {expand.button}
       {block.title !== '' && (
         <div class="card-head">
           <h2>{block.title}</h2>

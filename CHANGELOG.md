@@ -36,6 +36,12 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- Expand: every card that draws (a diagram of the map, a stepper, a
+  sequence, state or activity diagram, a code tour, a widget) has a button
+  that opens it over the page, filling the window, the drawing grown to the
+  room it has (at most 1.8 times); the same card, its step and scenario
+  kept. Esc or ✕ closes it; while expanded, ← and → step and the space bar
+  plays.
 - Diagram labels no longer leave their boxes: a long label breaks into
   lines and its box grows to hold them (the map's diagrams, and the
   sequence, state and activity diagrams); a line the font still draws

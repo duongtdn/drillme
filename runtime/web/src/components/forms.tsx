@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CheckBlock, QnaView, StepperBlock } from '../../../src/shared/types';
 import { AskedCount, AskPanel, nearbyQna, useAsked } from './Ask';
 import { type DiagramMarks, DiagramSvg, html, StopCode } from './blocks';
+import { useExpand, useStepKeys } from './Expand';
 import { OrderList } from './OrderList';
 
 type Point = { x: number; y: number };
@@ -138,13 +139,40 @@ export function Stepper({ block }: { block: StepperBlock }) {
     };
   }, [at, token]);
 
+  const togglePlay = () => {
+    if (playing) setPlaying(false);
+    else {
+      if (at === count - 1) {
+        setAt(0);
+        setToken(centerOf(block, block.steps[0]?.at ?? ''));
+      }
+      setPlaying(true);
+    }
+  };
+  const expand = useExpand('stepper');
+  useStepKeys(expand.expanded, {
+    back: () => {
+      if (at > 0) go(at - 1);
+    },
+    next: () => {
+      if (at < count - 1) go(at + 1);
+    },
+    play: togglePlay,
+  });
   if (step === undefined) return null;
   const titleOf = (id: string) => block.diagram.nodes.find((n) => n.id === id)?.label ?? id;
   const label = `Stepper: ${block.title || 'a flow'}. ${block.steps
     .map((s, i) => `Step ${i + 1}: ${titleOf(s.at)}.`)
     .join(' ')}`;
+
   return (
-    <section class="card stepper" aria-label={block.title || 'Stepper'}>
+    <section
+      ref={expand.ref}
+      tabIndex={-1}
+      class={`card stepper${expand.cls}`}
+      aria-label={block.title || 'Stepper'}
+    >
+      {expand.button}
       <div class="card-head">
         <h2>{block.title}</h2>
         <span class="muted" style={{ fontSize: '13px' }} aria-live="polite">
@@ -175,21 +203,7 @@ export function Stepper({ block }: { block: StepperBlock }) {
         >
           Next step
         </button>
-        <button
-          type="button"
-          class="btn"
-          aria-pressed={playing}
-          onClick={() => {
-            if (playing) setPlaying(false);
-            else {
-              if (at === count - 1) {
-                setAt(0);
-                setToken(centerOf(block, block.steps[0]?.at ?? ''));
-              }
-              setPlaying(true);
-            }
-          }}
-        >
+        <button type="button" class="btn" aria-pressed={playing} onClick={togglePlay}>
           {playing ? 'Pause' : 'Play'}
         </button>
         {step.code !== undefined && (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { QnaView, WidgetBlock } from '../../../src/shared/types';
 import { AskedCount, AskPanel, nearbyQna, useAsked } from './Ask';
 import { html } from './blocks';
+import { useExpand } from './Expand';
 
 /** The theme a widget gets, as the page's own CSS variables. */
 const THEME_VARS = [
@@ -87,8 +88,17 @@ export function Widget({
     };
   }, [block.data, block.widget]);
 
+  const expand = useExpand('widget');
+
   return (
-    <section class="card check widget" id={block.id} aria-label={block.title || 'Widget'}>
+    <section
+      ref={expand.ref}
+      tabIndex={-1}
+      class={`card check widget${expand.cls}`}
+      id={block.id}
+      aria-label={block.title || 'Widget'}
+    >
+      {expand.button}
       <div class="check-kicker">Try it</div>
       {block.titleHtml !== '' && <h2 class="check-title" {...html(block.titleHtml)} />}
       {block.problem !== undefined && <div class="problem">{block.problem}</div>}

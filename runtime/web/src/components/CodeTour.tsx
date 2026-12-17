@@ -3,6 +3,7 @@ import type { CodeTourBlock, QnaView, TourStop } from '../../../src/shared/types
 import { agentAvailability, useApp } from '../state';
 import { AskPanel, nearbyQna } from './Ask';
 import { html, StopCode } from './blocks';
+import { useExpand } from './Expand';
 
 /** What the panel beside the code shows: the stop's note, a part's, or lines to ask about. */
 type Shown =
@@ -122,6 +123,7 @@ export function CodeTour({
     });
   }, [stop, hover, shown]);
 
+  const expand = useExpand('code');
   if (stop === undefined) return null;
   const many = block.stops.length > 1;
 
@@ -195,7 +197,13 @@ export function CodeTour({
   );
 
   return (
-    <section class="code-card" aria-label={block.title || 'Code tour'}>
+    <section
+      ref={expand.ref}
+      tabIndex={-1}
+      class={`code-card${expand.cls}`}
+      aria-label={block.title || 'Code tour'}
+    >
+      {expand.button}
       {block.title !== '' && (
         <div style={{ padding: '14px 16px 0', background: 'var(--surface)' }}>
           <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>{block.title}</h2>
