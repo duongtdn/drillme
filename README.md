@@ -97,7 +97,9 @@ npx drillme serve
 ```
 
 Open the link it prints. The link holds a key, so only you can open the
-page. The server listens on 127.0.0.1 only.
+page. The server listens on 127.0.0.1 only. It runs until you stop it:
+`/drillme:stop` (or `npx drillme stop`), from any session or terminal.
+Running `/drillme:serve` again restarts it.
 
 On the page:
 
@@ -195,7 +197,8 @@ In Claude Code (the plugin):
 | Command | Does |
 |---|---|
 | `/drillme:init [team\|solo]` | Builds the course, or resumes building it. |
-| `/drillme:serve [--port <n>]` | Starts the course's page and gives its URL. |
+| `/drillme:serve [--port <n>]` | Starts the course's page and gives its URL; restarts it if it runs. |
+| `/drillme:stop` | Stops the course's page, wherever it was started. |
 | `/drillme:update ["<target>: <feedback>"]` | Brings the course up to date with the code and readers' feedback. |
 | `/drillme:plan ["<goal>"]` | Adds a track for a new goal, or changes the plan. |
 | `/drillme:harvest` | Writes what your questions gave into the course. |
@@ -206,6 +209,7 @@ In a terminal (the npm package):
 |---|---|
 | `npx drillme serve [--dir <project>] [--port <n>] [--agent <id>]` | Starts the page. Default port 4320. |
 | `npx drillme doctor [--dir <project>]` | Checks what drillme needs, and the course's files. |
+| `npx drillme stop [--dir <project>]` | Stops the course's server. |
 
 ## How it is built
 

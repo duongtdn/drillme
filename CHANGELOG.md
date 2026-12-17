@@ -36,6 +36,9 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- `/drillme:stop` and `drillme stop` stop the course's server wherever it
+  was started; `/drillme:serve` and `drillme serve` stop a server of the
+  same course already running first, so they also restart it.
 - A question stays on the text it was asked on. Block ids follow the
   lesson's order, so a lesson rewritten by update moved its questions to
   other paragraphs: a thread now keeps the text it was asked on and

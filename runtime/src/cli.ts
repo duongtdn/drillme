@@ -3,12 +3,14 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chooseAgent, modelsOf, readConfig } from './agents.js';
 import { doctor, printChecks } from './doctor.js';
+import { stopCourseServers } from './running.js';
 
 const HELP = `drillme — serve a course that teaches a codebase
 
 Usage:
   drillme serve [--dir <project>] [--port <n>] [--agent <id>]
   drillme doctor [--dir <project>] [--agent <id>]
+  drillme stop [--dir <project>]             Stop the server of this course, wherever it was started.
   drillme course <step> [--dir <project>]   The steps that make a course (drillme course --help).
   drillme harvest <step> [--dir <project>]  What a learner's questions give the course
                                             (drillme harvest --help).
@@ -18,6 +20,7 @@ Usage:
 
   --dir     The folder that holds drillme/ (default: the current folder).
   --port    The port to serve on, on 127.0.0.1 (default 4320; 0 for any free one).
+            A server of the same course already running is stopped first.
   --agent   The coding agent: claude-code (default: from ~/.config/drillme/config.json,
             else the one installed).
 `;
@@ -68,6 +71,15 @@ export async function main(argv: string[]): Promise<number> {
     return 0;
   }
   const command = positionals[0];
+  if (command === 'stop' && !values.help) {
+    const stopped = await stopCourseServers(resolve(values.dir ?? '.'));
+    console.log(
+      stopped.length === 0
+        ? 'No server of this course is running.'
+        : `Stopped the server of this course (process ${stopped.join(', ')}).`,
+    );
+    return 0;
+  }
   if (values.help || command === undefined || !['serve', 'doctor'].includes(command)) {
     (command === undefined || values.help ? console.log : console.error)(HELP);
     return command === undefined || values.help ? 0 : 2;
@@ -99,6 +111,12 @@ export async function main(argv: string[]): Promise<number> {
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     console.error(`Not a port: ${values.port}`);
     return 2;
+  }
+  const stopped = await stopCourseServers(root);
+  if (stopped.length > 0) {
+    console.log(
+      `Stopped the server of this course that was running (process ${stopped.join(', ')}).`,
+    );
   }
   const { serve } = await import('./server/app.js');
   let served: Awaited<ReturnType<typeof serve>>;

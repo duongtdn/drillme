@@ -38,7 +38,13 @@ project's folder and choose "Yes, I trust this folder".
 ```
 drillme serve [--dir <project>] [--port <n>] [--agent <id>]
 drillme doctor [--dir <project>] [--agent <id>]
+drillme stop [--dir <project>]
 ```
+
+`serve` first stops a server of the same course already running, so it
+also restarts one; `stop` stops it, wherever it was started. Both find it
+by its command line (`drillme serve` for that folder) and touch nothing
+else.
 
 - `--dir`: the folder that holds `drillme/` (default: the current one).
 - `--port`: the port on 127.0.0.1 (default 4320; `0` for any free one).
