@@ -13,12 +13,15 @@ export interface Finding {
   message: string;
 }
 
-/** Directives the runtime draws; any other shows as a notice in its place. */
 /** A stop longer than this, with no parts, is noted: its blocks deserve notes beside the code. */
 export const PARTS_FROM = 8;
 
+/** Directives the runtime draws; any other shows as a notice in its place. */
 export const DRAWN = new Set([
   'widget',
+  'sequence',
+  'states',
+  'activity',
   'diagram',
   'code-tour',
   'stepper',
@@ -131,6 +134,53 @@ export async function checkCourse(course: Course): Promise<Finding[]> {
               level: 'warning',
               where: lesson.file,
               message: `code tour stop ${stop.anchor}: the part ${part} is not in its code (the code moved?); it is not shown. /drillme:update rewrites it.`,
+            });
+          }
+        }
+      } else if (
+        block.kind === 'sequence' ||
+        block.kind === 'states' ||
+        block.kind === 'activity'
+      ) {
+        const where = `${block.kind} "${block.title}"`;
+        for (const problem of block.problems) {
+          findings.push({ level: 'error', where: lesson.file, message: `${where}: ${problem}` });
+        }
+        for (const scenario of block.scenarios) {
+          if (scenario.problem !== undefined) {
+            findings.push({
+              level: 'error',
+              where: lesson.file,
+              message: `${where}, scenario "${scenario.title}": ${scenario.problem}`,
+            });
+          }
+        }
+        for (const part of [...block.nodes, ...block.edges]) {
+          if (part.code?.problem !== undefined) {
+            findings.push({
+              level: 'error',
+              where: lesson.file,
+              message: `${where}, "${part.label || part.id}": ${part.code.anchor}: ${part.code.problem}`,
+            });
+          }
+        }
+        if (block.kind === 'sequence') {
+          const entityOf = new Map(block.nodes.map((n) => [n.id, n.entity]));
+          const unrelated = new Set<string>();
+          for (const edge of block.edges) {
+            const a = entityOf.get(edge.from);
+            const b = entityOf.get(edge.to);
+            if (a === undefined || b === undefined || a === b) continue;
+            const related = [a, b].some((x) =>
+              course.entities.get(x)?.relates.some((r) => r.to === (x === a ? b : a)),
+            );
+            if (!related) unrelated.add(`${a} and ${b}`);
+          }
+          for (const pair of unrelated) {
+            findings.push({
+              level: 'warning',
+              where: lesson.file,
+              message: `${where}: a message between ${pair}, which the map does not relate; add the relation to the map.`,
             });
           }
         }

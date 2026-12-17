@@ -129,6 +129,50 @@ The server's only entry point: it checks the name and nothing else.
   :::
   ```
 
+- **Behaviour diagrams** (the activities say which): `:::sequence`,
+  `:::states`, `:::activity`. One leaf directive per element, its label in
+  brackets, the note after it (one or two sentences: what happens, why it
+  matters). Ids with a dot are map entities (the label defaults to the
+  entity's title); ids without one are local names. Anchor the code
+  wherever the code does the step; a client, a person or time passing has
+  none.
+
+  ```markdown
+  :::sequence[One request, in order]
+  ::participant[A client]{id=client}
+  ::scenario[Usual path]
+  ::msg[POST /events]{from=client to=unit.server anchor=unit.server#handle}
+  The only entry point.
+  ::msg[add(event)]{from=unit.server to=unit.store anchor=unit.store#add}
+  Appended in memory: nothing is saved.
+  ::reply[1]{from=unit.server to=client}
+  ::scenario[No name]
+  ::msg[POST /events]{from=client to=unit.server}
+  ::reply[throws]{from=unit.server to=client}
+  It throws before the store is reached.
+  :::
+  ```
+
+  - sequence: `::participant[label]{id}` (optional: a message's ends are
+    drawn anyway), `::msg[label]{from to anchor}` (`async` for a message
+    not waited on), `::reply[label]{from to}`; `::scenario[title]` starts
+    a scenario, its messages after it, in order.
+  - states: `::state[label]{id anchor}`, `::go[event]{from to anchor}`
+    (a transition; `from` = `to` loops), `::scenario[title]{path="a b c"}`.
+  - activity: `::start{id}`, `::end{id}`, `::do[label]{id anchor}`,
+    `::decide[question]{id}`, `::flow[branch]{from to anchor}`,
+    `::scenario[title]{path="…"}`.
+  - A scenario's path follows the transitions or flows declared. Two or
+    three scenarios: the usual path, then the ones a newcomer gets wrong
+    (an error, a retry). In a state or activity diagram, write a note on
+    every transition and branch, even those no scenario takes: the reader
+    who drives it reads them.
+  - Each message, transition and branch is a claim about the code (the
+    call is made, the event moves it to that state, the condition is the
+    one tested): checked with the lesson's other claims.
+  - Keep one diagram to one idea: five to nine participants, states or
+    actions at most; a bigger one is two diagrams.
+
 - **A predict** before the explanation, **a self-check** after it. Every
   choice is plausible; each wrong one is a misconception from the
   evidence, with a quote saying what it shows and why it is wrong; `[x]`

@@ -553,7 +553,16 @@ export async function serve(options: ServeOptions): Promise<Served> {
     }
   });
 
-  await app.listen({ host: '127.0.0.1', port: options.port });
+  try {
+    await app.listen({ host: '127.0.0.1', port: options.port });
+  } catch (error) {
+    // Not served (the port taken): let nothing started keep the process alive.
+    watcher.close();
+    clearTimeout(reloading);
+    await cockpit.close().catch(() => undefined);
+    await app.close().catch(() => undefined);
+    throw error;
+  }
   const address = app.server.address();
   const port = typeof address === 'object' && address !== null ? address.port : options.port;
   const url = `http://127.0.0.1:${port}/`;

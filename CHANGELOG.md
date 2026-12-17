@@ -36,6 +36,19 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- Behaviour diagrams: `:::sequence`, `:::states` and `:::activity`, written
+  in the lesson one directive per element with its note. The page plays
+  each scenario step by step (a message drawn from lifeline to lifeline,
+  a token moving between states or actions), the step's note and live
+  code in a panel beside; a state or activity diagram can be driven by the
+  reader, the moves allowed from where it stands as buttons. `course
+  check` checks their structure; the plan and the build say when each
+  fits, and their messages, transitions and branches are checked as
+  claims.
+- `drillme serve` exits when its port is taken, instead of staying
+  alive with nothing served; `serve` and `stop` find a course's server
+  only as node running drillme, never a wrapper (`timeout`, a shell)
+  that names it.
 - `/drillme:stop` and `drillme stop` stop the course's server wherever it
   was started; `/drillme:serve` and `drillme serve` stop a server of the
   same course already running first, so they also restart it.

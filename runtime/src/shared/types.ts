@@ -149,6 +149,59 @@ export interface TourPart {
   noteHtml: string;
 }
 
+/** The kinds of behaviour diagram: who calls whom; a lifecycle; a process with branches. */
+export type BehaviourKind = 'sequence' | 'states' | 'activity';
+
+export interface BehaviourNode {
+  id: string;
+  label: string;
+  shape: 'participant' | 'state' | 'action' | 'decision' | 'start' | 'end';
+  /** The map entity it is, when it is one. */
+  entity?: string;
+  noteHtml: string;
+  /** Its code, read live, when it names an anchor. */
+  code?: TourStop;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface BehaviourEdge {
+  id: string;
+  from: string;
+  to: string;
+  label: string;
+  /** `call` and `reply` (dashed), `async` (open arrow): messages; `move`: a transition or a flow. */
+  style: 'call' | 'reply' | 'async' | 'move';
+  noteHtml: string;
+  code?: TourStop;
+  points: { x: number; y: number }[];
+}
+
+/** A path through the diagram: its steps are edges, walked from `start`. */
+export interface BehaviourScenario {
+  title: string;
+  noteHtml: string;
+  start: string;
+  steps: string[];
+  problem?: string;
+}
+
+/** A sequence, state or activity diagram: drawn, played scenario by scenario, and driven by the reader. */
+export interface BehaviourBlock {
+  kind: BehaviourKind;
+  id: string;
+  title: string;
+  nodes: BehaviourNode[];
+  edges: BehaviourEdge[];
+  scenarios: BehaviourScenario[];
+  width: number;
+  height: number;
+  /** What does not hold: ids not in the map, edges to nothing, and the like. */
+  problems: string[];
+}
+
 export interface CodeTourBlock {
   kind: 'code-tour';
   id: string;
@@ -261,6 +314,7 @@ export type Block =
   | CodeBlock
   | DiagramBlock
   | CodeTourBlock
+  | BehaviourBlock
   | StepperBlock
   | CheckBlock
   | FindBlock

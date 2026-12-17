@@ -2,13 +2,17 @@ import { readdir, readFile, readlink } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 
 /**
- * The folder a command line serves, if it is `drillme serve`: the script
- * (`drillme`, `drillme.js`) followed by `serve`, with `--dir` read against
+ * The folder a command line serves, if it is `drillme serve`: node running
+ * the script (`drillme`, `drillme.js`) with `serve`, with `--dir` read against
  * the process's own folder. Undefined for any other command.
  */
 export function servedFolder(args: string[], cwd: string): string | undefined {
-  const script = args.findIndex((arg) => /^drillme(\.js)?$/.test(basename(arg)));
-  if (script < 0 || args[script + 1] !== 'serve') return undefined;
+  // Node itself runs it: a wrapper (timeout, nohup, a shell) only names it.
+  if (!/^node(js)?\d*$/.test(basename(args[0] ?? ''))) return undefined;
+  let script = 1;
+  while (args[script]?.startsWith('-')) script++;
+  if (!/^drillme(\.js)?$/.test(basename(args[script] ?? ''))) return undefined;
+  if (args[script + 1] !== 'serve') return undefined;
   const rest = args.slice(script + 2);
   let dir = '.';
   rest.forEach((arg, i) => {

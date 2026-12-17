@@ -21,6 +21,7 @@ import type {
   WidgetBlock,
 } from '../shared/types.js';
 import { AnchorProblem, findAnchor, resolveAnchor } from './anchors.js';
+import { behaviour } from './behaviour.js';
 import { buildDiagram, neighbourhood } from './diagram.js';
 import { highlight, languageOf } from './highlight.js';
 import type { Course, Lesson, Qna } from './load.js';
@@ -520,6 +521,14 @@ export async function renderLesson(course: Course, lesson: Lesson): Promise<Less
           blocks.push(buildDiagram(course, request));
         } else if (node.name === 'code-tour') {
           blocks.push(await codeTour(course, node, nextId()));
+        } else if (node.name === 'sequence' || node.name === 'states' || node.name === 'activity') {
+          const { label, rest } = labelOf(node);
+          blocks.push(
+            await behaviour(course, node.name, nextId(), label || attributes.title || '', rest, {
+              render: (nodes) => render(nodes).html,
+              code: (anchor) => stopOf(course, anchor, []),
+            }),
+          );
         } else if (node.name === 'stepper') {
           blocks.push(await stepper(course, node, nextId()));
         } else if (node.name === 'predict' || node.name === 'self-check') {

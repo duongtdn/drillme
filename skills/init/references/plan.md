@@ -182,22 +182,37 @@ predict or a self-check (match the parts to their roles) to make the
 reader use it. Every later lesson opens with the picture, its parts
 marked (`highlight`).
 
-**Form follows knowledge.** Animation (a stepper) only for knowledge with
-a time dimension (a flow, a state change, an order of steps); interaction
+**Form follows knowledge.** Animation (a stepper, a behaviour diagram) only
+for knowledge with a time dimension (a flow, a state change, an order of
+steps); interaction
 (predict, self-check, find-in-code) only where the learner must predict or
 manipulate to understand; everything else is text, a static diagram, the
 code. A lesson is 5 to 15 minutes; one outcome may take one to three.
 
+**Behaviour diagrams** for what happens over time, each played scenario by
+scenario with a note per step:
+- **sequence** — who calls whom, in what order, what comes back: a
+  request through the parts, a protocol, a callback;
+- **states** — the lifecycle of one thing: its states and the events that
+  move it (a job, an order, a connection); the reader can drive it;
+- **activity** — a process with branches: decisions and what each way
+  does (validation, a retry policy, an algorithm's cases); the reader can
+  drive it, choosing at each decision.
+
+A stepper shows *where* a flow goes on the picture of the parts; a
+sequence shows the calls between them. Choose the one the outcome needs,
+not both.
+
 **What the runtime draws today:** prose (every paragraph can be asked
-about), diagram, code tour, stepper, predict, self-check (choice, order,
+about), diagram, code tour, stepper, sequence, states, activity, predict, self-check (choice, order,
 match), find-in-code, and a dialogue per outcome (the agent leads it on the
 outcome's evidence: plan one where talking it through helps, typically at
 the end of the outcome's last lesson).
 
 **A custom widget** is the escape hatch, for what the learner must
 manipulate to understand and no form above can show (a hash ring whose
-nodes they move, a scheduler whose clock they step, a state machine they
-drive). Plan one only with its reason, naming the forms that do not fit
+nodes they move, a scheduler whose clock they step; a state machine is a
+`states` diagram, which the reader can drive). Plan one only with its reason, naming the forms that do not fit
 and why:
 
 ```markdown

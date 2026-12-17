@@ -6,6 +6,7 @@ import { lessonPath, onLink } from '../router';
 import { currentTrack, lessonState, lessonsOf, useApp } from '../state';
 import { EarlierThreads, Prose } from './Ask';
 import { DialogueCard, FindInCode } from './agentForms';
+import { Behaviour } from './Behaviour';
 import { Code, Diagram, Heading, Unsupported } from './blocks';
 import { CodeTour } from './CodeTour';
 import { Feedback } from './Feedback';
@@ -321,6 +322,10 @@ export function LessonPage({ id }: { id: string }) {
                     return <DialogueCard key={block.id} lesson={id} block={block} />;
                   case 'widget':
                     return <Widget key={block.id} lesson={id} block={block} qna={shown.qna} />;
+                  case 'sequence':
+                  case 'states':
+                  case 'activity':
+                    return <Behaviour key={block.id} block={block} />;
                   default:
                     return <Unsupported key={block.id} block={block} />;
                 }

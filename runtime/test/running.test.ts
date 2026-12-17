@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,17 +16,18 @@ describe('the course server, stopped wherever it was started', () => {
     );
     expect(servedFolder(['node', 'drillme.js', 'doctor'], '/proj')).toBeUndefined();
     expect(servedFolder(['vim', 'serve'], '/proj')).toBeUndefined();
+    expect(servedFolder(['timeout', '20', 'node', 'drillme.js', 'serve'], '/proj')).toBeUndefined();
+    expect(servedFolder(['node', '--enable-source-maps', 'drillme.js', 'serve'], '/p')).toBe('/p');
   });
 
   it("stops this course's server and leaves another course's alone", async () => {
     const one = mkdtempSync(join(tmpdir(), 'drillme-one-'));
     const two = mkdtempSync(join(tmpdir(), 'drillme-two-'));
     // Stand-ins with a drillme serve command line: they wait until stopped.
+    const script = join(mkdtempSync(join(tmpdir(), 'drillme-bin-')), 'drillme.js');
+    writeFileSync(script, 'setInterval(() => {}, 1000);\n');
     const start = (dir: string) =>
-      spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', 'drillme.js', 'serve'], {
-        cwd: dir,
-        stdio: 'ignore',
-      });
+      spawn(process.execPath, [script, 'serve'], { cwd: dir, stdio: 'ignore' });
     const a = start(one);
     const b = start(two);
     try {

@@ -789,6 +789,197 @@ h3.block-heading {
   margin: 0;
 }
 
+/* Behaviour diagrams: sequence, states, activity. The diagram, and beside it the step's note. */
+.beh-split {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.beh-canvas {
+  flex: 3 1 460px;
+  min-width: 0;
+  padding: 16px 20px;
+  overflow-x: auto;
+}
+.beh-canvas svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  font: 13px var(--font);
+}
+.beh-panel {
+  flex: 2 1 260px;
+  min-width: 0;
+  border-left: 1px solid var(--border);
+  font-size: 14px;
+}
+@media (max-width: 1000px) {
+  .beh-panel {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+.beh-chip {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.beh-chip:hover {
+  background: var(--surface-2);
+}
+.beh-chip.on {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--on-mint);
+}
+.beh-focus-title {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.beh-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+}
+.beh-moves > .muted {
+  flex-basis: 100%;
+}
+.beh-code {
+  margin: 0 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--code);
+}
+.beh-node rect,
+.beh-node polygon,
+.beh-node circle {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1.5;
+  transition:
+    fill 0.35s ease,
+    stroke 0.35s ease;
+}
+.beh-node .dot {
+  fill: var(--text);
+  stroke: none;
+}
+.beh-node text {
+  fill: var(--text);
+  font-weight: 500;
+}
+.beh-node {
+  cursor: pointer;
+}
+.beh-node.visited rect,
+.beh-node.visited polygon {
+  fill: var(--mint-soft);
+}
+.beh-node.now rect,
+.beh-node.now polygon {
+  fill: var(--mint);
+  stroke: var(--mint);
+}
+.beh-node.now text {
+  fill: var(--on-mint);
+}
+.beh-node.hover rect,
+.beh-node.hover polygon,
+.beh-node.hover circle:not(.dot) {
+  stroke: var(--mint-text);
+  stroke-width: 2.5;
+}
+.beh-node .lifeline {
+  stroke: var(--border);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.activation {
+  fill: var(--mint);
+  stroke: var(--mint-text);
+}
+.beh-edge {
+  cursor: pointer;
+  color: var(--muted);
+}
+.beh-edge .line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.beh-edge .hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+}
+.beh-edge text {
+  fill: var(--muted);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+}
+.beh-edge.reply .line {
+  stroke-dasharray: 6 4;
+}
+.beh-edge.later {
+  opacity: 0.28;
+}
+.beh-edge.done,
+.beh-edge.walked {
+  color: var(--mint-text);
+}
+.beh-edge.now {
+  color: var(--mint-text);
+}
+.beh-edge.now .line {
+  stroke-width: 2.6;
+}
+.beh-edge.now text,
+.beh-edge.done text,
+.beh-edge.walked text {
+  fill: var(--text);
+}
+.beh-edge.now:not(.reply):not(.move) .line {
+  stroke-dasharray: 1;
+  animation: beh-draw 0.7s ease forwards;
+}
+@keyframes beh-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.beh-edge.can {
+  color: var(--warn);
+}
+.beh-edge.can .line {
+  stroke-width: 2.2;
+  stroke-dasharray: 5 4;
+}
+.beh-edge.hover {
+  color: var(--mint-text);
+}
+.beh-edge.hover .line {
+  stroke-width: 2.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .beh-edge.now .line {
+    animation: none;
+  }
+}
+
 /* A stop with parts: the code, and beside it the notes. Narrow: the notes go under. */
 .tour-split {
   display: flex;

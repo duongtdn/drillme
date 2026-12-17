@@ -210,6 +210,27 @@ Nothing is saved.
   steps' entities (and with `flow`, the flow's neighbours) as a diagram and
   moves a token along the map's relations from step to step; `anchor`
   shows the step's code, read live.
+- `:::sequence[title]`, `:::states[title]` and `:::activity[title]` draw
+  behaviour, one leaf directive per element, each with its label in
+  brackets and the Markdown after it as its note. Ids with a dot are map
+  entities (the label defaults to the entity's title), others local names.
+  `anchor=entity#name` on an element shows its code, read live.
+  - sequence: `::participant[label]{id}`, `::msg[label]{from to async}`,
+    `::reply[label]{from to}`; `::scenario[title]` starts a scenario, the
+    messages after it its steps.
+  - states: `::state[label]{id}`, `::go[event]{from to}`;
+    `::scenario[title]{path="a b c"}`, a path along the transitions.
+  - activity: `::start{id}`, `::end{id}`, `::do[label]{id}`,
+    `::decide[question]{id}`, `::flow[branch]{from to}`; scenarios as for
+    states.
+
+  The page plays a scenario step by step, the step lit and its note (and
+  code) in a panel beside; chips choose the scenario; a click on an
+  element shows its note. A state or activity diagram can be driven: from
+  where it stands, the moves it allows are buttons. `drillme course
+  check` reports ids not in the map, edges to undeclared nodes, a path
+  with no such move, an empty diagram, and (sequence) a message between
+  map entities the map does not relate.
 - `:::predict[question]` and `:::self-check[question]` hold a list and,
   after it, what to reveal once answered. A choice (the default): `- [x]`
   marks a right choice, and a quote under a choice says what choosing it

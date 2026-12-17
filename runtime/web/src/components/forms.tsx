@@ -5,12 +5,12 @@ import { type DiagramMarks, DiagramSvg, html, StopCode } from './blocks';
 
 type Point = { x: number; y: number };
 
-const reducedMotion = () =>
+export const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** How long the token takes between two steps, and how long Play waits on each. */
-const TRAVEL_MS = 900;
-const PLAY_MS = 3200;
+export const TRAVEL_MS = 900;
+export const PLAY_MS = 3200;
 
 function centerOf(block: StepperBlock, id: string): Point | undefined {
   const node = block.diagram.nodes.find((n) => n.id === id);
@@ -39,7 +39,7 @@ function wayOf(
 }
 
 /** The point at `t` (0 to 1) along a polyline. */
-function along(points: Point[], t: number): Point {
+export function along(points: Point[], t: number): Point {
   const lengths = points
     .slice(1)
     .map((p, i) => Math.hypot(p.x - (points[i]?.x ?? 0), p.y - (points[i]?.y ?? 0)));
@@ -56,7 +56,7 @@ function along(points: Point[], t: number): Point {
   return points.at(-1) ?? { x: 0, y: 0 };
 }
 
-const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+export const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 /** A flow over time, on the map's diagram: a token travels from step to step. */
 export function Stepper({ block }: { block: StepperBlock }) {

@@ -25,8 +25,10 @@ What a course gives the reader:
   notes on the right. Point at a block of code to light it up, click it to
   read what it does. Select any other lines to ask about them.
 - **Activities, not only reading.** Diagrams of the project's map, flows
-  that animate step by step, predict-then-check questions, "find it in the
-  code" tasks, and custom widgets when nothing else can show an idea.
+  that animate step by step, sequence, state and activity diagrams that
+  play scenario by scenario (and that you can drive yourself),
+  predict-then-check questions, "find it in the code" tasks, and custom
+  widgets when nothing else can show an idea.
 - **A dialogue with no score.** You explain an idea in your own words; the
   agent asks what a good mentor would ask, until you get it.
 
