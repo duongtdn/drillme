@@ -11,9 +11,10 @@ and open the link it prints. Lessons read the project's real code; any
 paragraph can be asked about, and your own coding agent answers from the
 code.
 
-**Status:** in development, not published yet. This first version shows
-prose, diagrams and code tours, and answers inline questions. Other
-activities show a notice that they need a newer drillme.
+**Status:** in development, not published yet.
+
+To build a course, or change one, use the Claude Code plugin: see
+[the repository's README](https://github.com/duongtdn/drillme#readme).
 
 ## What it needs
 
