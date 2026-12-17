@@ -36,6 +36,8 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- A sequence diagram's reply draws itself in like a call (it did not
+  animate), and is dashed as it should be (it was drawn solid).
 - Expand: every card that draws (a diagram of the map, a stepper, a
   sequence, state or activity diagram, a code tour, a widget) has a button
   that opens it over the page, filling the window, the drawing grown to the

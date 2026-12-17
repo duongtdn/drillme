@@ -551,10 +551,27 @@ function SequenceSvg({
             onClick={() => onPick(id)}
           >
             <path class="hit" d={pathOf(edge.points)} />
+            {/* A reply is dashed: it is drawn by revealing it, along a solid stroke. */}
+            {edge.style === 'reply' && state === 'now' && (
+              <mask
+                id={`beh-reveal-${block.id}-${id}`}
+                maskUnits="userSpaceOnUse"
+                x={0}
+                y={0}
+                width={block.width}
+                height={block.height}
+              >
+                <path class="reveal" d={pathOf(edge.points)} pathLength={1} />
+              </mask>
+            )}
             <path
               class="line"
+              {...(edge.style === 'reply' && state === 'now'
+                ? { mask: `url(#beh-reveal-${block.id}-${id})` }
+                : {})}
               d={pathOf(pointsOf(edge, i === at))}
-              pathLength={1}
+              // Drawn by its dash; a reply keeps its own dashes, in pixels.
+              {...(edge.style === 'reply' ? {} : { pathLength: 1 })}
               marker-end={`url(#${edge.style === 'async' ? 'beh-open' : 'beh-arrow'}-${block.id})`}
             />
             <text x={mid.x} y={mid.y} text-anchor={edge.from === edge.to ? 'start' : 'middle'}>

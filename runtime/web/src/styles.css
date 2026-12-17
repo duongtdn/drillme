@@ -967,6 +967,14 @@ h3.block-heading {
   stroke-dasharray: 1;
   animation: beh-draw 0.7s ease forwards;
 }
+.beh-edge .reveal {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 16;
+  stroke-linecap: square;
+  stroke-dasharray: 1;
+  animation: beh-draw 0.7s ease forwards;
+}
 @keyframes beh-draw {
   from {
     stroke-dashoffset: 1;
@@ -989,8 +997,12 @@ h3.block-heading {
   stroke-width: 2.8;
 }
 @media (prefers-reduced-motion: reduce) {
-  .beh-edge.now .line {
+  .beh-edge.now .line,
+  .beh-edge .reveal {
     animation: none;
+  }
+  .beh-edge .reveal {
+    stroke-dasharray: none;
   }
 }
 
