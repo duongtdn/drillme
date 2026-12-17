@@ -250,16 +250,19 @@ export function nearbyQna(qna: QnaView[], block: Askable): QnaView[] {
 }
 
 /** The questions asked on a block (lines of a code tour aside): the page marks where they are. */
+/** The questions asked on a block: every learner turn of its threads, follow-ups included. */
 export function useAsked(lesson: string, block: string): number {
   const app = useApp();
-  return [...app.threads.values()].filter(
-    (t) =>
-      t.lesson === lesson &&
-      t.block === block &&
-      t.about === undefined &&
-      t.earlier === undefined &&
-      t.kind !== 'find',
-  ).length;
+  return [...app.threads.values()]
+    .filter(
+      (t) =>
+        t.lesson === lesson &&
+        t.block === block &&
+        t.about === undefined &&
+        t.earlier === undefined &&
+        t.kind !== 'find',
+    )
+    .reduce((sum, t) => sum + t.turns.filter((turn) => turn.role === 'learner').length, 0);
 }
 
 /** A small count on an Ask button: questions were asked here. */

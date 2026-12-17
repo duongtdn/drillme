@@ -36,6 +36,8 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- The count on an Ask button is the questions asked there, follow-ups
+  included, not the threads.
 - A dialogue helps rather than tests: the agent answers the learner's
   questions, never asks two challenging questions in a row, and offers
   ("Is X clear, or shall we look at Y?") rather than presses. It names a
