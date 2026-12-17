@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { AskThread, Citation, DialogueBlock, FindBlock } from '../../../src/shared/types';
 import { ApiError, api } from '../api';
-import { dialoguePath, onLink } from '../router';
+import { dialoguePath } from '../router';
 import { agentAvailability, useApp } from '../state';
 import { html, StopCode } from './blocks';
 
@@ -213,10 +213,11 @@ export function DialogueCard({ lesson, block }: { lesson: string; block: Dialogu
       <div class="muted talk-about">About: {block.outcomeTitle}</div>
       {block.introHtml !== '' && <div class="prose" {...html(block.introHtml)} />}
       <p class="muted talk-how">
-        The agent asks, you answer in your own words, from the real code. Not graded: it is there to
-        make the point clear.
+        A conversation with the agent, from the real code: ask what is not clear, say it in your own
+        words, go deeper where you want. Not graded. It opens in a new tab, so the lesson stays at
+        hand.
       </p>
-      <a class="btn btn-primary" href={path} onClick={onLink(path)}>
+      <a class="btn btn-primary" href={path} target="_blank" rel="noopener">
         {label}
       </a>
       {kept !== undefined && kept.threads.length > 0 && (

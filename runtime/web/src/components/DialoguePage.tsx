@@ -66,7 +66,7 @@ function AnswerBox({
         ref={ref}
         rows={2}
         aria-label="Your answer"
-        placeholder="Answer in your own words…"
+        placeholder="Answer, or ask, in your own words…"
         value={text}
         maxLength={4000}
         disabled={disabled}
@@ -213,8 +213,9 @@ export function DialoguePage({ outcome, from }: { outcome: string; from: string 
                 <div class="prose" {...html(card.introHtml)} />
               )}
               <p class="muted">
-                The agent asks about this outcome, one question at a time; you answer in your own
-                words, from the real code. When you are stuck, ask for a hint. Nothing is graded.
+                A conversation about this outcome, from the real code. The agent opens with a
+                question; ask it anything the lesson left unclear, or say what you understood in
+                your own words. Stuck: ask for a hint. Nothing is graded.
               </p>
               {available.ok ? (
                 <button

@@ -53,7 +53,7 @@ export function dialoguePrompt(course: Course, args: DialogueArgs, kept?: Dialog
     .map((id) => line(id))
     .join('\n');
   const lines = [
-    'Use the skill `dialogue` of the plugin drillme-runtime to talk a learner of this project through one outcome of its course, from its real code. Read only; change nothing.',
+    'Use the skill `dialogue` of the plugin drillme-runtime to help a learner of this project make one outcome of its course clear, from its real code: a mentor, not an examiner. Read only; change nothing.',
     '',
     `Dialogue: ${args.outcome}`,
     '',
@@ -100,7 +100,7 @@ export function dialoguePrompt(course: Course, args: DialogueArgs, kept?: Dialog
   }
   lines.push(
     '',
-    'Talk with the channel tool `say`, with this dialogue id: it waits for the learner and returns their reply. When they end, or every point is clear, give the wrap-up with `wrapUp` and end your turn.',
+    'Talk with the channel tool `say`, with this dialogue id: it waits for the learner and returns their reply; they take the time they need, and a notice that the user has not heard from you does not apply (never apologize for a pause). When they end, or every point is clear, give the wrap-up with `wrapUp` and end your turn.',
   );
   return lines.filter((line, index, all) => !(line === '' && all[index - 1] === '')).join('\n');
 }

@@ -36,6 +36,12 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- A dialogue helps rather than tests: the agent answers the learner's
+  questions, never asks two challenging questions in a row, and offers
+  ("Is X clear, or shall we look at Y?") rather than presses. It names a
+  lesson by its title and quotes it, never its file and lines, and no
+  longer apologizes for pauses (a notice of Claude Code's while it waits
+  on the learner). "Talk it through" opens the dialogue in a new tab.
 - A dialogue asks only what the lessons the learner read teach: the
   prompt marks the outcome's lessons not read yet and gives those of the
   outcomes it rests on; a point of the target the lessons do not teach is

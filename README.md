@@ -29,8 +29,10 @@ What a course gives the reader:
   play scenario by scenario (and that you can drive yourself),
   predict-then-check questions, "find it in the code" tasks, and custom
   widgets when nothing else can show an idea.
-- **A dialogue with no score.** You explain an idea in your own words; the
-  agent asks what a good mentor would ask, until you get it.
+- **A dialogue with no score.** You talk an outcome through with the agent,
+  like a mentor beside you: ask what is not clear, say it in your own
+  words, go deeper where you want. It opens in a tab of its own, the
+  lesson at hand.
 
 ## Who it is for
 

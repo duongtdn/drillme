@@ -220,7 +220,7 @@ The server's only entry point: it checks the name and nothing else.
 
 - **A dialogue**, one per outcome, where its activities place it
   (typically at the end of the outcome's last lesson): the page opens a
-  conversation in which the agent leads the learner, Socratically, through
+  conversation in which the agent helps the learner, as a mentor, through
   the outcome's evidence (its points and misconceptions), and wraps up. The
   outcome's `## Evidence` is its target: write it well. The content is a
   short introduction.
