@@ -104,6 +104,21 @@ describe('the prompts of the forms the agent judges or leads', async () => {
     expect(prompt).toContain('Misconception to probe: "the count is stored".');
     expect(prompt).toContain('(lesson.where-events-go, drillme/lessons/where-events-go.md)');
     expect(prompt).not.toContain('so far');
+    expect(prompt).toContain('Ask only about what these lessons teach');
+  });
+
+  it('tells the dialogue which lessons the learner has not read yet', () => {
+    const outcome = course.outcomes.get('outcome.trace-event');
+    if (outcome === undefined) throw new Error('no outcome');
+    const lessons = outcome.lessons;
+    outcome.lessons = ['lesson.where-events-go', 'lesson.later'];
+    try {
+      const prompt = dialoguePrompt(course, args);
+      expect(prompt).toContain('- lesson.later (lesson.later) — not read yet');
+      expect(prompt).not.toContain('where-events-go.md) — not read yet');
+    } finally {
+      outcome.lessons = lessons;
+    }
   });
 
   it('goes on with a dialogue where it stopped, the last reply apart', () => {

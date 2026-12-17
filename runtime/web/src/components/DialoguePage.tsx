@@ -306,6 +306,20 @@ export function DialoguePage({ outcome, from }: { outcome: string; from: string 
                       </ul>
                     </div>
                   </div>
+                  {(dialogue.wrapUp.notTaught ?? []).length > 0 && (
+                    <div class="wrap-gaps">
+                      <h3>Not in the lessons yet</h3>
+                      <p class="muted">
+                        Part of this outcome the lessons you read do not teach. A harvest
+                        (/drillme:harvest) can send it to the course as a gap.
+                      </p>
+                      <ul>
+                        {(dialogue.wrapUp.notTaught ?? []).map((point) => (
+                          <li key={point}>{point}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {lesson !== '' && (
                     <a class="btn" href={lessonPath(lesson)} onClick={onLink(lessonPath(lesson))}>
                       Back to the lesson

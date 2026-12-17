@@ -18,7 +18,9 @@ session's folder (below, `drillme harvest`).
 1. If `drillme/state.json` is missing, say there is no course here yet and
    that `/drillme:init` builds one; stop.
 2. `drillme harvest list`. It ends with the conversations not harvested
-   yet, if any.
+   yet, if any. A dialogue's wrap-up may list points **not in the lessons
+   yet** (`notTaught`): each, unless a lesson not read yet teaches it, is
+   a lesson gap.
 3. **Harvest those** (one by one; say so as you go): `drillme harvest
    material <source>` gives the rules and the conversation. Follow the
    rules: read the code each QnA rests on and check it, read only and

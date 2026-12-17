@@ -434,6 +434,14 @@ export async function extractionMaterial(
       'Its understanding target:',
       quote(outcome?.evidence ?? ''),
     );
+    const notTaught = (value as DialogueView).wrapUp?.notTaught ?? [];
+    if (notTaught.length > 0) {
+      lines.push(
+        '',
+        "Points of the target the lessons read did not teach (the dialogue's wrap-up): each is a gap, unless a later lesson of the outcome teaches it:",
+        ...notTaught.map((point) => `- ${point}`),
+      );
+    }
   } else {
     const thread = value as AskThread;
     lines.push(

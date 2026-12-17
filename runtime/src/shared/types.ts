@@ -442,7 +442,7 @@ export interface DialogueView {
   threads: DialogueThread[];
   /** `thinking`: the agent's turn; `waiting`: the learner's; `ended`: wrapped up. */
   state: 'thinking' | 'waiting' | 'ended' | 'failed';
-  wrapUp?: { html: string; clear: string[]; secondLook: string[] };
+  wrapUp?: { html: string; clear: string[]; secondLook: string[]; notTaught?: string[] };
   failure?: string;
 }
 

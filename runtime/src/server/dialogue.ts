@@ -37,11 +37,20 @@ export function dialoguePrompt(course: Course, args: DialogueArgs, kept?: Dialog
   const outcome = course.outcomes.get(args.outcome);
   const lesson = course.lessons.get(args.lesson);
   const repos = course.state.repos.map((repo) => `- ${repo.name}: ${repo.path}`).join('\n');
-  const lessons = (outcome?.lessons ?? [])
-    .map((id) => {
-      const found = course.lessons.get(id);
-      return `- ${found?.title ?? id} (${id}${found === undefined ? '' : `, drillme/${found.file}`})`;
-    })
+  const line = (id: string, after = '') => {
+    const found = course.lessons.get(id);
+    return `- ${found?.title ?? id} (${id}${found === undefined ? '' : `, drillme/${found.file}`})${after}`;
+  };
+  // What the learner has read: this outcome's lessons up to the one they come
+  // from, and the lessons of the outcomes it rests on.
+  const own = outcome?.lessons ?? [];
+  const reached = own.indexOf(args.lesson);
+  const lessons = own
+    .map((id, i) => line(id, reached >= 0 && i > reached ? ' — not read yet' : ''))
+    .join('\n');
+  const before = (outcome?.depends ?? [])
+    .flatMap((id) => course.outcomes.get(id)?.lessons ?? [])
+    .map((id) => line(id))
     .join('\n');
   const lines = [
     'Use the skill `dialogue` of the plugin drillme-runtime to talk a learner of this project through one outcome of its course, from its real code. Read only; change nothing.',
@@ -57,8 +66,10 @@ export function dialoguePrompt(course: Course, args: DialogueArgs, kept?: Dialog
     '',
     'Its lessons:',
     lessons,
+    ...(before === '' ? [] : ['', 'Read before, for the outcomes it rests on:', before]),
     '',
     `The learner comes from the lesson: ${lesson?.title ?? args.lesson} (${args.lesson})`,
+    'Ask only about what these lessons teach, the ones not read yet aside: a point of the target they do not teach is for `notTaught`, not a question.',
   ];
   const turns = kept?.turns ?? [];
   if (turns.length > 0) {
@@ -353,6 +364,9 @@ export class DialogueService {
       html: renderMarkdown(input.markdown),
       clear: input.clear,
       secondLook: input.secondLook,
+      ...(input.notTaught !== undefined && input.notTaught.length > 0
+        ? { notTaught: input.notTaught }
+        : {}),
     };
     dialogue.state = 'ended';
     this.#pending.delete(outcome);

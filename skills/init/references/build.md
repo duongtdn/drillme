@@ -250,7 +250,11 @@ The server's only entry point: it checks the name and nothing else.
   `<!-- planned: :::name{…}; written as prose until the runtime draws it -->`.
 - The evidence guides the text: state the understanding target's points,
   and meet each misconception head on or with a question that leads the
-  reader to see it.
+  reader to see it. Every point of the target is taught by one of the
+  outcome's lessons, in words the reader can find again: the dialogue asks
+  only what the lessons taught, and reports the rest as a gap. Before
+  leaving an outcome, go down its target and name the lesson that states
+  each point.
 - `minutes`: an honest reading time.
 
 ## A custom widget

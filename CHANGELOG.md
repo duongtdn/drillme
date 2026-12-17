@@ -36,6 +36,12 @@ versions follow semver and stay `0.x` until 1.0.
   work for the reader to the inbox; `/drillme:update` reworks the lesson,
   or the plan, through the course's review, and also takes feedback as its
   argument.
+- A dialogue asks only what the lessons the learner read teach: the
+  prompt marks the outcome's lessons not read yet and gives those of the
+  outcomes it rests on; a point of the target the lessons do not teach is
+  not asked but listed in the wrap-up as "Not in the lessons yet", and a
+  harvest takes it as a lesson gap. The build names, for each point of an
+  outcome's target, the lesson that teaches it.
 - Behaviour diagrams: `:::sequence`, `:::states` and `:::activity`, written
   in the lesson one directive per element with its note. The page plays
   each scenario step by step (a message drawn from lifeline to lifeline,

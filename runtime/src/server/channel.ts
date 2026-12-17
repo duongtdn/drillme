@@ -53,6 +53,12 @@ export const wrapUp = z.object({
   secondLook: z
     .array(z.string())
     .describe('The points worth a second look, in a few words each, with the lesson to reread.'),
+  notTaught: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "The target's points the lessons the learner read do not teach, in a few words each: not asked; a gap for the course.",
+    ),
 });
 
 /** What drillme's agents tell the server. Declared once, served to every session. */

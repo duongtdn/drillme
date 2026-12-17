@@ -1633,6 +1633,13 @@ h3.block-heading {
   margin: 12px 0 4px;
   font-size: 14px;
 }
+.wrap-gaps {
+  margin-bottom: 14px;
+}
+.wrap-gaps p {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
 .wrap-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
